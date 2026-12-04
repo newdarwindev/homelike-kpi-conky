@@ -14,7 +14,7 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-from actions_collector import Client
+from actions_collector import Client, GH_BIN
 from live_actions import read_snapshot
 
 OWNER = "newdarwindev"
@@ -56,7 +56,7 @@ class GitHub(Client):
         if not 0 < item["size_in_bytes"] <= LIMIT:
             raise ValueError("Receipt archive exceeds size limit")
         process = await asyncio.create_subprocess_exec(
-            "/usr/bin/gh", "api", f"repos/{repo}/actions/artifacts/{int(item['id'])}/zip",
+            GH_BIN, "api", f"repos/{repo}/actions/artifacts/{int(item['id'])}/zip",
             stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
         try:
             data = await asyncio.wait_for(process.stdout.readexactly(LIMIT + 1), 25)
