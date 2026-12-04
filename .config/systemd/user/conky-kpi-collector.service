@@ -1,0 +1,11 @@
+[Unit]
+Description=Collect GitHub engineering KPIs for Conky
+
+[Service]
+ExecStart=/usr/bin/python3 -B %h/.config/conky/kpi_collector.py
+Restart=on-failure
+RestartSec=15
+UMask=0077
+
+[Install]
+WantedBy=default.target
