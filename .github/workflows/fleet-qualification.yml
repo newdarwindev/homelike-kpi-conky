@@ -20,4 +20,6 @@ jobs:
         with:
           persist-credentials: false
       - name: Run implemented validation
-        run: python3 -m compileall -q .config/conky
+        run: |
+          python3 -m compileall -q .config/conky
+          python3 -m unittest discover -s tests -v
