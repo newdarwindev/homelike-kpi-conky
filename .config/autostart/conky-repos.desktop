@@ -1,0 +1,7 @@
+[Desktop Entry]
+Type=Application
+Name=Conky Runspindle Repositories
+Exec=conky --daemonize --pause=5 --config /home/standard/.config/conky/repos.conf
+Terminal=false
+Comment=Started with the Conky desktop dashboards
+Hidden=true

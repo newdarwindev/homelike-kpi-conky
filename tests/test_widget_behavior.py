@@ -3,6 +3,7 @@
 import sys
 import tempfile
 import unittest
+import xml.etree.ElementTree as ET
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".config" / "conky"))
@@ -16,13 +17,15 @@ class WidgetBehaviorTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             panel = Path(directory) / "panel.tsv"
             panel.write_text(
-                "text\tfff4dc\t12\t24\t14\t1\tCI <failed> & retry\n"
-                "age\tfff4dc\t12\t48\t14\t100\tChecked\n"
+                "text\tfff4dc\t12\t24\t14\t1\tCI <failed> & retry\nage\tfff4dc\t12\t48\t14\t100\tChecked\n"
             )
             output = kpi_svg.render(panel, now=100 + 13 * 60)
         self.assertIn("CI &lt;failed&gt; &amp; retry", output)
         self.assertIn("Stale · 13m ago", output)
         self.assertIn('fill="#ffc857"', output)
+        # The visible time must remain accurate if the image stays cached.
+        labels = ET.fromstring(output).findall("{http://www.w3.org/2000/svg}text")
+        self.assertEqual(labels[-1].text, "Stale · 1970-01-01 00:01 UTC")
 
     def test_completed_local_slot_replaces_stale_remote_job(self):
         key = "sample/42/2"

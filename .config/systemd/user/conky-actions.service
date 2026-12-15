@@ -1,0 +1,13 @@
+[Unit]
+Description=Shared GitHub Actions observations for Conky
+After=network.target
+
+[Service]
+ExecStart=/usr/bin/python3 -B %h/.config/conky/actions_collector.py
+Restart=on-failure
+RestartSec=5
+UMask=0077
+Environment=GOMAXPROCS=2
+
+[Install]
+WantedBy=default.target

@@ -3,9 +3,24 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Engineering KPIs</title>
-<style>body{margin:0;background:#0d2110;color:#fff4dc;font:16px system-ui,sans-serif}main{padding:2rem;overflow:auto}img{display:block;max-width:1920px;width:100%;height:auto}</style>
+<style>
+  body { margin: 0; background: #08101b; color: #f1f6fc; font: 16px/1.5 Lato, system-ui, sans-serif }
+  main { max-width: 1896px; margin: auto; padding: clamp(12px, 2vw, 36px) }
+  header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px 24px }
+  h1 { margin: 0; font-size: clamp(22px, 2vw, 32px); letter-spacing: -.02em }
+  a { color: #75c9ff; text-underline-offset: 3px }
+  figure { margin: 1.25rem 0; overflow: auto }
+  img { display: block; min-width: 1400px; width: 100%; height: auto }
+  p { font-size: 14px; color: #a1b4ca }
+</style>
 <main>
-  <h1>Engineering KPIs</h1>
-  <img src="kpi.svg" alt="Engineering KPI Conky widget">
+  <header>
+    <h1>Runspindle &amp; Camera Lab</h1>
+    <a href="kpi.svg">Open full-size SVG</a>
+  </header>
+  <figure tabindex="0" aria-label="Engineering metrics">
+    <img src="kpi.svg" alt="Engineering KPIs for the latest PR in each project, including CI timing, native tests, line coverage and witnessed latency.">
+  </figure>
+  <p>Check times are in UTC. A PR measurement can report timing without running the full test suite.</p>
 </main>
 </html>

@@ -1,15 +1,18 @@
 [Unit]
-Description=Conky engineering KPI desktop window
-After=graphical-session.target
+Description=Conky desktop dashboards on the local X11 display
 PartOf=graphical-session.target
+Wants=conky-metrics.service conky-kpi-collector.service
+After=conky-metrics.service conky-kpi-collector.service
 
 [Service]
 Type=simple
-ExecStart=/usr/bin/python3 -B %h/.config/conky/kpi-x11.py
-Restart=always
+ExecStart=/usr/bin/python3 -B %h/.config/conky/kpi-x11.py --session
+Restart=on-failure
 RestartSec=5
 Environment=DISPLAY=:0
 Environment=XAUTHORITY=%h/.Xauthority
+UnsetEnvironment=XRDP_SESSION
+UMask=0077
 
 [Install]
-WantedBy=default.target
+WantedBy=graphical-session.target

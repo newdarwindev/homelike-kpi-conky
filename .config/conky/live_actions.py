@@ -1,4 +1,5 @@
 """Compact job observations shared by the collector and both dashboard panels."""
+
 import json
 import os
 import sqlite3
@@ -10,13 +11,26 @@ FLEET_CONFIG = Path("/opt/runspindle-fleet/fleet/config.json")
 FLEET_DB = Path.home() / ".local/state/runspindle-fleet/fleet.sqlite"
 SNAPSHOT = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "conky-actions.json"
 ACTIVE = {"in_progress", "queued", "pending", "waiting", "requested"}
-FIELDS = ("id", "name", "run_id", "run_attempt", "status", "workflow_name", "head_branch",
-          "runner_id", "runner_name", "started_at", "created_at", "conclusion")
+FIELDS = (
+    "id",
+    "name",
+    "run_id",
+    "run_attempt",
+    "status",
+    "workflow_name",
+    "head_branch",
+    "runner_id",
+    "runner_name",
+    "started_at",
+    "created_at",
+    "conclusion",
+)
 
 
 def read_snapshot():
     try:
-        return json.loads(SNAPSHOT.read_text())
+        value = json.loads(SNAPSHOT.read_text())
+        return value if isinstance(value, dict) else {}
     except (OSError, ValueError):
         return {}
 
@@ -67,8 +81,10 @@ def reservation_job(resource, reserved, details):
 def occupied():
     with closing(sqlite3.connect(f"{FLEET_DB.as_uri()}?mode=ro", uri=True, timeout=1)) as db:
         db.row_factory = sqlite3.Row
+        # Start with the partial occupied_slot index. The opposite join order
+        # walks the entire historical event ledger even on an idle machine.
         rows = db.execute("""SELECT r.*, e.at AS reserved_at, json_extract(e.details,'$.job') AS job
-                             FROM resources r JOIN events e ON e.resource=r.id AND e.kind='reserved'
+                             FROM resources r CROSS JOIN events e ON e.resource=r.id AND e.kind='reserved'
                              WHERE r.phase!='destroyed'""")
         result = []
         for row in rows:
@@ -84,11 +100,13 @@ def terminal_slots(runs):
     result = []
     if job_ids:
         with closing(sqlite3.connect(f"{FLEET_DB.as_uri()}?mode=ro", uri=True, timeout=1)) as db:
-            rows = db.execute("""SELECT repository, requested_job, json_extract(details, '$.job_observation')
+            rows = db.execute(
+                """SELECT repository, requested_job, json_extract(details, '$.job_observation')
                                  FROM resources WHERE phase='destroyed'
                                  AND requested_job IN (SELECT value FROM json_each(?))
                                  AND json_extract(details, '$.job_observation.status')='completed'""",
-                              (json.dumps(list(job_ids)),))
+                (json.dumps(list(job_ids)),),
+            )
             for repo, job_id, data in rows:
                 obs = json.loads(data)
                 if obs.get("id") == job_id and obs.get("run_attempt"):
@@ -138,8 +156,11 @@ def timing(job, config, now):
     limit = config.get("job_timeout_seconds", 900) if running else config.get("queue_timeout_seconds", 1800)
     duration = f"{label} {age(stamp, now)}" if stamp else label
     late = bool(stamp and now - timestamp(stamp) >= limit)
-    stale = now - job["checked"] > 45
-    freshness = ("stale · " if stale else "") + f"checked {age(job['checked'], now)} ago"
+    checked = job.get("checked")
+    stale = not checked or now - checked > 45
+    freshness = ("stale · " if stale else "") + (
+        f"checked {age(checked, now)} ago" if checked else "unverified"
+    )
     return duration, late, freshness, stale
 
 
@@ -153,4 +174,4 @@ def step_label(job, now, width):
 
 def shorten(value, limit):
     value = " ".join(str(value or "—").split())
-    return value if len(value) <= limit else value[:limit-1] + "…"
+    return value if len(value) <= limit else value[: limit - 1] + "…"

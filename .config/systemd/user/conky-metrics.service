@@ -1,0 +1,12 @@
+[Unit]
+Description=Shared host and repository panels for Conky
+After=conky-actions.service
+
+[Service]
+ExecStart=/usr/bin/python3 -B %h/.config/conky/desktop_metrics.py
+Restart=on-failure
+RestartSec=3
+UMask=0077
+
+[Install]
+WantedBy=default.target

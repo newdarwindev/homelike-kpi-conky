@@ -3,3 +3,5 @@ Type=Application
 Name=Conky Engineering KPIs
 Exec=/usr/bin/python3 -B /home/standard/.config/conky/kpi-x11.py
 Terminal=false
+Comment=Started with the Conky desktop dashboards
+Hidden=true

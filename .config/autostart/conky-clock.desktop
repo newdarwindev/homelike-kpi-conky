@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Version=1.0
+Name=Conky desktop dashboards
+Comment=World clocks and host health, plus repositories and engineering KPIs on the local display
+Exec=/usr/bin/python3 -B /home/standard/.config/conky/kpi-x11.py --autostart
+Terminal=false
+Hidden=false
+X-GNOME-Autostart-enabled=true
