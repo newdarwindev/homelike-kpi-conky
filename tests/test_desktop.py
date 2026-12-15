@@ -1,5 +1,6 @@
 """Offline checks for freshness, job identity, bounded layouts and missing data."""
 
+import asyncio
 import io
 import json
 import sys
@@ -323,6 +324,142 @@ class DataCollection(unittest.IsolatedAsyncioTestCase):
                 await client.request("discovery", "other")
             self.assertEqual(launch.await_count, 1)
 
+    @staticmethod
+    def response(status, headers="", body=None):
+        data = json.dumps(body or {}).encode()
+        raw = f"HTTP/2.0 {status}\r\n{headers}\r\n\r\n".encode() + data
+        return Mock(returncode=int(status >= 400), communicate=AsyncMock(return_value=(raw, b"")))
+
+    @staticmethod
+    def start_collector(state):
+        config = Mock()
+        config.read_text.return_value = json.dumps(
+            dict(owner="owner", repositories=[], queue_timeout_seconds=1800, job_timeout_seconds=900)
+        )
+        with (
+            patch.object(collector, "FLEET_CONFIG", config),
+            patch.object(collector, "read_snapshot", return_value=state),
+        ):
+            return collector.Collector()
+
+    async def test_login_recovers_cold_repository_and_pr_inventories(self):
+        # The user service can start before the desktop unlocks the keyring.
+        anonymous = self.response(
+            403,
+            "X-Ratelimit-Limit: 0\r\nX-Ratelimit-Remaining: 0\r\nX-Ratelimit-Reset: 13600",
+            {"message": "API rate limit exceeded"},
+        )
+        repo = repository("app")
+        repo["pullRequests"].update(nodes=[], pageInfo={"hasNextPage": False})
+        page = {"nodes": [repo], "pageInfo": {"hasNextPage": False}}
+        ok = self.response(
+            200, "X-RateLimit-Remaining: 4999", {"data": {"repositoryOwner": {"repositories": page}}}
+        )
+        c = self.start_collector({})
+        c.discover_repo = AsyncMock()
+        c.publish = Mock()
+        with (
+            patch("asyncio.create_subprocess_exec", side_effect=[anonymous, ok, ok]) as launch,
+            patch("asyncio.sleep", side_effect=asyncio.CancelledError) as delay,
+            patch.object(collector.time, "time", return_value=10000) as now,
+        ):
+            with self.assertLogs(level="WARNING") as log:
+                for sweep in (c.sweep, c.health_sweep):
+                    with self.assertRaises(asyncio.CancelledError):
+                        await sweep()
+                    delay.assert_awaited_with(60)
+            self.assertIn("zero quota", log.output[0])
+            self.assertEqual(launch.await_count, 1)
+            self.assertFalse(c.state["discovery_ok"])
+            self.assertFalse(c.state["pr_inventory_ok"])
+            self.assertEqual(c.client.until, 10060)
+            now.return_value = 10060
+            c.health_record = AsyncMock(return_value={"ok": True})
+            for sweep, interval in [(c.sweep, 120), (c.health_sweep, 300)]:
+                with self.assertRaises(asyncio.CancelledError):
+                    await sweep()
+                self.assertAlmostEqual(delay.await_args.args[0], interval, delta=1)
+            self.assertEqual(launch.await_count, 3)
+            self.assertTrue(c.state["discovery_ok"])
+            self.assertTrue(c.state["pr_inventory_ok"])
+            self.assertEqual(c.state["repos"], [repo])
+            c.discover_repo.assert_awaited_once_with("app")
+
+    async def test_primary_limits_only_pause_the_exhausted_api_across_restart(self):
+        exhausted = self.response(
+            403,
+            "X-RateLimit-Limit: 5000\r\nX-RateLimit-Remaining: 0\r\nX-RateLimit-Reset: 13600",
+            {"message": "API rate limit exceeded"},
+        )
+        ok = self.response(200, "X-RateLimit-Remaining: 500")
+        for limited, available in [("graphql", "repos/app/runs"), ("repos/app/runs", "graphql")]:
+            with (
+                self.subTest(limited=limited),
+                tempfile.TemporaryDirectory() as directory,
+                patch.object(collector, "SNAPSHOT", Path(directory) / "snapshot") as path,
+                patch("asyncio.create_subprocess_exec", side_effect=[exhausted, ok, ok]) as launch,
+                patch.object(collector.time, "time", return_value=10000) as now,
+            ):
+                c = self.start_collector({})
+                with self.assertRaisesRegex(RuntimeError, "HTTP 403"):
+                    await c.client.request("test", limited)
+                c.publish()
+                state = json.loads(path.read_text())
+                self.assertEqual(state["backoff_until"], 13601)
+                client = self.start_collector(state).client
+                await client.request("test", available)
+                now.return_value = 13600
+                with self.assertRaisesRegex(RuntimeError, "backoff"):
+                    await client.request("test", limited)
+                self.assertEqual(launch.await_count, 2)
+                now.return_value = 13601
+                await client.request("test", limited)
+
+    def test_overlapping_anonymous_responses_do_not_delay_the_first_retry(self):
+        client = collector.Client(0, {})
+        headers = {"X-RateLimit-Limit": "0", "X-RateLimit-Remaining": "0", "X-RateLimit-Reset": "13600"}
+        with (
+            patch.object(collector.time, "time", return_value=10000) as now,
+            self.assertLogs(level="WARNING"),
+        ):
+            client.observe_limits("graphql", 403, headers, b"", b"")
+            now.return_value += 0.6
+            client.observe_limits("graphql", 403, headers, b"", b"")
+            now.return_value = 10060
+            self.assertFalse(client.blocked("graphql"))
+
+    def test_legacy_and_secondary_limits_remain_shared(self):
+        client = self.start_collector({"backoff_until": 10100}).client
+        with patch.object(collector.time, "time", return_value=10000) as now:
+            for path in ("graphql", "repos/app/runs"):
+                self.assertTrue(client.blocked(path))
+            now.return_value = 10100
+            client.observe_limits(
+                "graphql", 403, {"X-RateLimit-Remaining": "85"}, b"secondary rate limit", b""
+            )
+            for path in ("graphql", "repos/app/runs"):
+                self.assertTrue(client.blocked(path))
+            self.assertEqual(client.until, 10160)
+
+    async def test_zero_quota_still_obeys_explicit_retry_after(self):
+        client = collector.Client(0, {})
+        response = self.response(
+            403,
+            "X-RateLimit-Limit: 0\r\nX-RateLimit-Remaining: 0\r\n"
+            "X-RateLimit-Reset: 13600\r\nRetry-After: 180",
+        )
+        with (
+            patch("asyncio.create_subprocess_exec", return_value=response) as launch,
+            patch.object(collector.time, "time", return_value=10000) as now,
+        ):
+            with self.assertLogs(level="WARNING"), self.assertRaisesRegex(RuntimeError, "HTTP 403"):
+                await client.request("repositories", "graphql")
+            self.assertEqual(client.until, 10180)
+            now.return_value = 10120
+            with self.assertRaisesRegex(RuntimeError, "backoff"):
+                await client.request("jobs", "repos/app/runs")
+            self.assertEqual(launch.await_count, 1)
+
     async def test_pr_pages_and_changed_head(self):
         c = self.collector()
 
@@ -392,8 +529,7 @@ class DataCollection(unittest.IsolatedAsyncioTestCase):
 
     async def test_publication_coalesces_and_heartbeats(self):
         c = self.collector()
-        c.client.counts = {}
-        c.client.until = 0
+        c.client = collector.Client(0, {})
         c.started = 1
         c.last_write = 0
         c.dirty = True

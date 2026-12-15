@@ -108,6 +108,13 @@ versions use `conky_surface()`.
 | Account-wide workflows, open PR checks and KPI collection | 5 minutes |
 | KPI panel redraw | 4 seconds |
 
+If the Actions collector starts before the desktop keyring unlocks, GitHub
+can report zero GraphQL quota for an anonymous request. The collector retries
+missing inventories every minute until each succeeds. When an authenticated
+quota runs out, only the affected API (REST or GraphQL) pauses until reset.
+Explicit retry delays and secondary limits apply to both APIs and survive
+collector restarts.
+
 Job rows wrap onto further pages with their parent repository, rotating
 every 12 seconds. Runner details, health alerts and extra volumes rotate
 every 10 seconds. Workload details rotate every 5 seconds. Unverified

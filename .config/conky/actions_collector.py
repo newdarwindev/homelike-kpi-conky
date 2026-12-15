@@ -2,6 +2,7 @@
 
 import asyncio
 import json
+import logging
 import os
 import sqlite3
 import tempfile
@@ -71,11 +72,52 @@ def retry_at(value, now):
 
 
 class Client:
-    def __init__(self, until, counts):
-        self.until = until
+    def __init__(self, backoff, counts):
+        # Older snapshots recorded only a single shared deadline.
+        self.backoff = backoff if isinstance(backoff, dict) else {"shared": backoff}
         self.counts = counts
         self.cache = {}
         self.next_retry = 0
+
+    @property
+    def until(self):
+        """Latest deadline for the dashboard's rate-limit warning."""
+        return max(self.backoff.values(), default=0)
+
+    def blocked(self, path):
+        resource = self.resource(path)
+        return time.time() < max(self.backoff.get("shared", 0), self.backoff.get(resource, 0))
+
+    @staticmethod
+    def resource(path):
+        return "graphql" if path == "graphql" else "core"
+
+    def defer(self, resource, deadline):
+        self.backoff[resource] = max(self.backoff.get(resource, 0), deadline)
+
+    def observe_limits(self, path, status, headers, body, err):
+        now = time.time()
+        retry = headers.get("Retry-After")
+        exhausted = headers.get("X-RateLimit-Remaining") == "0"
+        if exhausted:
+            # Before login gh can reach GraphQL without the desktop keyring.
+            # Its anonymous 0/0 quota resets hourly, even when the authenticated
+            # account has thousands of requests available seconds later.
+            if path == "graphql" and status == 403 and headers.get("X-RateLimit-Limit") == "0":
+                # Both cold sweeps can be in flight. A second response must
+                # not move the deadline past the first sweep's wake-up.
+                if retry or self.backoff.get("shared", 0) <= now:
+                    self.defer("shared", retry_at(retry, now))
+                    logging.warning("GitHub GraphQL returned zero quota (403). Waiting for gh login.")
+                return
+            reset = headers.get("X-RateLimit-Reset", "")
+            deadline = int(reset) + 1 if reset.isdecimal() else retry_at(retry, now)
+            self.defer(self.resource(path), deadline)
+        # Secondary limits and server Retry-After instructions apply across APIs.
+        if (retry and status in {403, 429, 503}) or (
+            not exhausted and (status == 429 or (status == 403 and b"rate limit" in (body + err).lower()))
+        ):
+            self.defer("shared", retry_at(retry, now))
 
     async def request(self, kind, path, *args):
         # All calls are reads. Give a brief network or server failure one more
@@ -85,14 +127,14 @@ class Client:
             try:
                 return await self._request(kind, path, *args)
             except TransientFailure:
-                if time.monotonic() < self.next_retry or time.time() < self.until:
+                if time.monotonic() < self.next_retry or self.blocked(path):
                     raise
                 self.next_retry = time.monotonic() + 10
                 await asyncio.sleep(0.75)
                 return await self._request(kind, path, *args)
 
     async def _request(self, kind, path, *args):
-        if time.time() < self.until:
+        if self.blocked(path):
             raise RuntimeError("GitHub backoff")
         bucket = self.counts.setdefault(str(int(time.time()) // 60), {})
         bucket[kind] = bucket.get(kind, 0) + 1
@@ -125,14 +167,7 @@ class Client:
             raise TransientFailure("GitHub transport unavailable")
         status = int(first.split()[1])
         headers = Parser().parsestr(rest.decode())
-        if headers.get("X-RateLimit-Remaining") == "0":
-            self.until = max(self.until, int(headers["X-RateLimit-Reset"]) + 1)
-        if (
-            status == 429
-            or (status == 503 and headers.get("Retry-After"))
-            or (status == 403 and (headers.get("Retry-After") or b"rate limit" in (body + err).lower()))
-        ):
-            self.until = max(self.until, retry_at(headers.get("Retry-After"), time.time()))
+        self.observe_limits(path, status, headers, body, err)
         if status == 304:
             return headers, None
         if status in {408, 500, 502, 503, 504}:
@@ -216,7 +251,8 @@ class Collector:
         )
         self.runs = self.state.setdefault("runs", {})
         self.coverage = self.state.setdefault("coverage", {})
-        self.client = Client(self.state.get("backoff_until", 0), self.state.setdefault("request_minutes", {}))
+        backoff = self.state.get("backoff", self.state.get("backoff_until", 0))
+        self.client = Client(backoff, self.state.setdefault("request_minutes", {}))
         self.started = time.time()
         self.last_write = 0
         self.dirty = True
@@ -241,6 +277,7 @@ class Collector:
         self.state.update(
             published=now,
             started=self.started,
+            backoff=self.client.backoff,
             backoff_until=self.client.until,
             requests_last_hour=dict(counts),
         )
@@ -511,7 +548,8 @@ class Collector:
             self.publish()
             await asyncio.gather(*(check(repo) for repo in repos))
             self.publish()
-            await asyncio.sleep(max(0, 300 - (time.monotonic() - start)))
+            delay = max(0, 300 - (time.monotonic() - start))
+            await asyncio.sleep(delay if self.state.get("health_inventory_checked") else 60)
 
     async def sweep(self):
         while True:
@@ -539,7 +577,8 @@ class Collector:
                 if kind == "discovery" and path.split("/")[2] not in names:
                     del self.client.cache[key]
             self.publish()
-            await asyncio.sleep(max(0, 120 - (time.monotonic() - start)))
+            delay = max(0, 120 - (time.monotonic() - start))
+            await asyncio.sleep(delay if self.state.get("discovered") else 60)
 
     async def serve(self):
         for key, run in list(self.runs.items()):
