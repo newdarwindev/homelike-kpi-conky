@@ -72,11 +72,16 @@ class Processes:
 
 
 def runner_data(snapshot):
-    state = runners.dispatcher_state()
     try:
-        profile, slots = runners.slot_inventory(snapshot)
-    except ERRORS:
-        profile, slots = "unavailable", []
+        view = runners.pool_reading()
+        if view:
+            runners.live_rows(view, time.time())
+            state, profile, slots = view["service"], "continuous", view
+        else:
+            state = runners.dispatcher_state()
+            profile, slots = runners.slot_inventory(snapshot)
+    except (*ERRORS, AttributeError, OverflowError):
+        state, profile, slots = "unknown", "unavailable", []
     summary = runners.github_summary(snapshot)
     stamps = [s.get("checked", 0) for s in snapshot.get("inventory", {}).values() if s.get("ok")]
     return state, profile, slots, summary, min(stamps, default=0)
@@ -109,14 +114,49 @@ def section(p, y, title, color):
     p.text(26, y + 21, title, 14, INK, True)
 
 
+def draw_pool(p, view, now, summary, stamp):
+    try:
+        header, rows, detail = runners.live_rows(view, now)
+    except ERRORS:
+        p.text(492, 125, "Strix observation stale", 12, GOLD, True, 301, "right")
+        return
+    p.text(492, 125, header, 12.5, GREEN if view["service"] == "active" else GOLD, True, 308, "right")
+    for index, status, job, runner, memory in rows:
+        y = 143 + 16 * index
+        tone = {
+            "running": GREEN,
+            "idle": DIM,
+            "registered": BLUE,
+            "preparing": BLUE,
+            "preflight": BLUE,
+            "starting": BLUE,
+            "cleanup": MUTED,
+            "finishing": MUTED,
+        }
+        p.text(16, y, f"Slot {index}", 12, LILAC, True, 45)
+        p.text(67, y, status, 12, tone.get(status, GOLD), True, 83)
+        p.text(152, y, job, 12.5, BODY, False, 205)
+        p.text(415, y, runner, 12, MUTED, False, 55, "right")
+        p.text(492, y, memory, 12, MUTED, False, 72, "right")
+    p.text(16, 206, detail, 11.5, BODY, False, 382)
+    p.text(492, 206, "GitHub ≤30s", 11.5, MUTED, False, 99, "right")
+    checked = datetime.fromtimestamp(stamp).strftime("%H:%M:%S") if stamp else "unknown"
+    tone = GOLD if "unavailable" in summary or "incomplete" in summary else MUTED
+    p.text(16, 220, summary, 11, tone, False, 364)
+    p.text(492, 220, "fleet scan " + checked, 11, DIM, False, 109, "right")
+
+
 def draw_runners(p, reading, now):
     section(p, 104, "Actions runners", LILAC)
     if not reading:
         p.text(16, 157, "Runner observation unavailable", 13, GOLD)
         return
     state, profile, slots, summary, stamp = reading
+    if profile == "continuous":
+        draw_pool(p, slots, now, summary, stamp)
+        return
     if profile == "unavailable":
-        p.text(492, 125, "Strix slot configuration unavailable", 12, GOLD, True, 301, "right")
+        p.text(492, 125, "Strix slot observation unavailable", 12, GOLD, True, 301, "right")
     else:
         label = f"Strix dispatcher {state}   ·   {len(slots)} {profile} slots"
         p.text(492, 125, label, 12.5, GREEN if state == "active" else GOLD, True, 313, "right")

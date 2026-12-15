@@ -1,5 +1,6 @@
 """Summarize the configured Runspindle repositories' self-hosted runners."""
 
+import hashlib
 import json
 import re
 import sqlite3
@@ -321,6 +322,103 @@ def configured_profile(capacity, profile_dir=PROFILE_DIR):
     return active[0] if active else (capacity, "standard")
 
 
+SELECTOR = Path("/etc/runspindle-fleet/serial-release.json")
+RELEASES = Path("/opt/runspindle-fleet/serial-releases")
+SLOT_VIEW = Path.home() / ".local/bin/strix-ci-slots"
+
+
+def pool_reading():
+    """Read the selected continuous pool. Legacy hosts have no such selection."""
+    try:
+        raw = SELECTOR.read_bytes()
+    except FileNotFoundError:
+        return None
+    selected = json.loads(raw)
+    release = selected["release"]
+    if not re.fullmatch(r"[a-z0-9][a-z0-9-]{1,99}", release):
+        raise ValueError("invalid release")
+    manifest = (RELEASES / release / "release.json").read_bytes()
+    if hashlib.sha256(manifest).hexdigest() != selected["digest"]:
+        raise ValueError("release changed")
+    package = json.loads(manifest)
+    pool = package.get("pool") or {}
+    if not pool.get("continuous"):
+        return None
+    if (
+        package["release"] != release
+        or pool["slots"] != list(range(4))
+        or pool["maximum"] != 4
+        or pool["continuous"]["slots"] != 4
+    ):
+        raise ValueError("unknown pool layout")
+    view = json.loads(
+        subprocess.check_output(
+            [str(SLOT_VIEW), "--json"],
+            stderr=subprocess.DEVNULL,
+            timeout=4,
+        )
+    )
+    if (
+        SELECTOR.read_bytes() != raw
+        or view["release"] != release
+        or [lane["slot"] for lane in view["lanes"]] != pool["slots"]
+    ):
+        raise ValueError("slot selection changed")
+    sampled = datetime.fromisoformat(view["utc"]).timestamp()
+    if not 0 <= time.time() - sampled <= 10:
+        raise ValueError("stale measurement")
+    if sum(lane["vm"] is True for lane in view["lanes"]) != view["vms"]:
+        raise ValueError("inconsistent VM count")
+    return view
+
+
+def live_rows(view, now):
+    elapsed = int(now - datetime.fromisoformat(view["utc"]).timestamp())
+    if not 0 <= elapsed <= 12:
+        raise ValueError("stale measurement")
+    rows = []
+    for lane in view["lanes"]:
+        vm, phase = lane["vm"], lane["phase"] or "unknown"
+        age = lane.get("age")
+        if age is not None:
+            age += elapsed
+        status = phase
+        if phase == "registered":
+            if not vm:
+                status = "VM down"
+            elif lane.get("status") == "completed":
+                status = "finishing"
+            elif age is not None and age > 30:
+                status = "stale"
+            elif (
+                lane.get("status") == "in_progress"
+                and lane.get("runner")
+                and age is not None
+                and 0 <= age <= 30
+            ):
+                status = "running"
+        elif phase == "isolated":
+            status = "preparing"
+        elif phase == "destroying":
+            status = "cleanup"
+        name = (lane.get("repository") or "").removeprefix("runspindle-")
+        job = "  /  ".join(filter(None, (name, lane.get("name"))))
+        if not job and lane.get("job"):
+            job = f"job {lane['job']}"
+        runner = f"#{lane['runner']}" if lane.get("runner") else "—"
+        memory = f"{lane['current'] / 1024:.1f} GiB" if vm else "—"
+        rows.append((lane["slot"], status, job or "—", runner, memory))
+    running = sum(row[1] == "running" for row in rows)
+    total = len(rows)
+    header = f"Strix {view['service']}   ·   {view['vms']}/{total} VMs   ·   {running}/{total} running"
+    sec = view["history"]["actions"]["seconds"][total]
+    span = int(view["window"])
+    waiting = view.get("waiting")
+    queue = f"{waiting} waiting" if waiting is not None else "queue unknown"
+    detail = f"{queue}   ·   {total}/{total} running for {int(sec)}s total in {span // 60}m {span % 60:02d}s"
+    return header, rows, detail
+
+
 def slot_inventory(snapshot):
     config = json.loads(FLEET_CONFIG.read_text())
     capacity, profile = configured_profile(config["hosts"]["strix"]["capacity"])
@@ -332,11 +430,19 @@ def slot_inventory(snapshot):
 
 
 def show_slots():
-    state = dispatcher_state()
     try:
+        view = pool_reading()
+        if view:
+            header, rows, detail = live_rows(view, time.time())
+            print(literal(header))
+            for index, status, job, runner, memory in rows:
+                print(literal(f"Strix slot {index} · {status} · {job} · {runner} · {memory}"))
+            print(literal(detail))
+            return
+        state = dispatcher_state()
         profile, slots = slot_inventory(read_snapshot())
-    except OBSERVATION_ERRORS:
-        print(badge("Strix slots unavailable · fleet configuration unreadable or conflicting", "warning"))
+    except (*OBSERVATION_ERRORS, AttributeError, IndexError, sqlite3.Error):
+        print(badge("Strix slots unavailable · check pool status and fleet configuration", "warning"))
         return
     lines = [
         f"{runner_label('Strix dispatcher')} · {service_badge(state, state)} · "

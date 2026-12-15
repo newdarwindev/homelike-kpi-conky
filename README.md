@@ -69,7 +69,20 @@ and the desktop entries use the installed home path `/home/standard`.
 
 The Actions collector reads the configured owner and runner repositories
 from `/opt/runspindle-fleet/fleet/config.json`. Slot associations use the
-read-only fleet database in `~/.local/state/runspindle-fleet/`. Host-specific
+read-only fleet database in `~/.local/state/runspindle-fleet/`.
+
+On Strix hosts with a continuous pool, install the platform's read-only
+`strix-ci-slots` viewer in `~/.local/bin/`. The right panel and
+`github-runners.py --slots` check the selected release digest, then read
+the local viewer's JSON. All four rows stay visible during handoffs. They
+show the phase, job, runner ID and current VM memory. The header separates
+live VMs from registered runners with matching GitHub job observations
+within 30 seconds. The overlap total counts simultaneous Actions time in
+the current service invocation, capped at 15 minutes. The fleet scan has its
+own timestamp and may lag. A changed release, missing viewer or stale sample
+displays a warning. This view makes no additional GitHub requests.
+
+Host-specific
 readings use the existing VM observer, Docker, kubectl, lsblk, findmnt and
 the read-only LVM report. Missing observations are flagged. The standalone
 KPI widget works without these services.
@@ -109,7 +122,7 @@ versions use `conky_surface()`.
 | KPI panel redraw | 4 seconds |
 
 Job rows wrap onto further pages with their parent repository, rotating
-every 12 seconds. Runner details, health alerts and extra volumes rotate
+every 12 seconds. Legacy runner details, health alerts and extra volumes rotate
 every 10 seconds. Workload details rotate every 5 seconds. Unverified
 observations, rate limits and stale data are shown explicitly. An Actions
 heartbeat older than 30 seconds or a desktop stream older than 20 seconds
