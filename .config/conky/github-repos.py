@@ -3,64 +3,25 @@
 import sqlite3
 import time
 import unicodedata
-from collections import Counter, defaultdict, namedtuple
+from collections import Counter, defaultdict
 from datetime import datetime
 
 from panel import ALT, BG, BLUE, BODY, DIM, GOLD, GREEN, INK, LILAC, MUTED, SURFACE, TONES, TRACK, Panel
 from conky_style import ICONS, STYLED, badge, literal, tint
-from live_actions import age, merged, occupied, read_snapshot, step_label, terminal_slots, timing
+from live_actions import (
+    age,
+    merged,
+    occupied,
+    pr_summaries,
+    read_snapshot,
+    step_label,
+    terminal_slots,
+    timing,
+)
 
 
-REPOSITORY_COLUMNS = (40, 13, 4, 5, 24, 21, 6, 11, 8, 12, 60)
+REPOSITORY_COLUMNS = (40, 13, 4, 5, 30, 40, 6, 11, 8, 12, 60)
 JOB_COLUMNS = (36, 22, 18, 3, 16, 36, 24)
-Pulls = namedtuple("Pulls", "ready drafts numbers checks tone")
-
-
-def pr_summaries(snapshot, now):
-    """Join the five-minute PR inventory to the faster repository counts."""
-    by_repo = defaultdict(list)
-    fresh = (
-        snapshot.get("pr_inventory_ok")
-        and now - snapshot.get("pr_inventory_checked", 0) <= 660
-        and snapshot.get("discovery_ok")
-        and now - snapshot.get("discovered", 0) <= 165
-        and now - snapshot.get("published", 0) <= 30
-    )
-    if fresh:
-        for key, pr in snapshot.get("pr_checks", {}).items():
-            name, number = key.rsplit("#", 1)
-            by_repo[name].append((int(number), pr))
-
-    result = {}
-    for repo in snapshot.get("repos", []):
-        name = repo["name"]
-        count = repo["pullRequests"]["totalCount"]
-        rows = by_repo[name]
-        if len(rows) != count or any(
-            not pr.get("ok") or now - pr.get("checked", 0) > 660 or not isinstance(pr.get("draft"), bool)
-            for _, pr in rows
-        ):
-            result[name] = Pulls("?", "?", "", "?", "warning")
-            continue
-        drafts = sorted(n for n, pr in rows if pr["draft"])
-        numbers = " ".join(f"#{n}" for n in drafts[-4:])
-        if len(drafts) > 4:
-            numbers += f" +{len(drafts) - 4}"
-        states = Counter(pr.get("state") for _, pr in rows)
-        failed = states["ERROR"] + states["FAILURE"]
-        waiting = states["PENDING"] + states["EXPECTED"]
-        missing = states[None]
-        parts = [(failed, "failed"), (waiting, "pending"), (missing, "missing"), (states["SUCCESS"], "ok")]
-        checks = " · ".join(f"{n} {label}" for n, label in parts if n)
-        tone = "error" if failed else "warning" if waiting else "muted" if missing else "good"
-        if missing and missing == count:
-            checks = "No checks"
-        if sum(n for n, _ in parts) != count:
-            checks, tone = "?", "warning"
-        result[name] = Pulls(count - len(drafts), len(drafts), numbers, checks, tone)
-    if not fresh or any(p.ready == "?" for p in result.values()):
-        return result, "?", "?"
-    return result, sum(p.ready for p in result.values()), sum(p.drafts for p in result.values())
 
 
 def character_width(char):

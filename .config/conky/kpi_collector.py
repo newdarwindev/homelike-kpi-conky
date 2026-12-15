@@ -527,7 +527,7 @@ async def collect_cycle(client, model):
     for repo in model:
         model[repo]["latency"] = fixture_rows(repo)
     if not (STATE / "panel.tsv").exists():
-        render(model)
+        render(model, read_snapshot())
     cold = [repo for repo in PROJECTS if not model.get(repo, {}).get("checked")]
     for repo, fast in [*((name, True) for name in cold), *((name, False) for name in PROJECTS)]:
         try:
@@ -544,9 +544,9 @@ async def collect_cycle(client, model):
             print(f"{repo}: {type(error).__name__}: {error}", flush=True)
             model.setdefault(repo, {})["offline"] = True
         if cold:
-            render(model)
+            render(model, read_snapshot())
     publish("history.json", json.dumps(model, separators=(",", ":")))
-    render(model)
+    render(model, read_snapshot())
     return max(PERIOD - (time.monotonic() - start), 0)
 
 

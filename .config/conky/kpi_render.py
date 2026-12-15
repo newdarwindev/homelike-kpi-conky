@@ -1,7 +1,10 @@
 """Draw comparable GitHub receipts, always scoped to the displayed PR head."""
 
-from kpi_collector import PROJECTS, PURPOSES, publish
-from panel import BG, BLUE, BODY, DIM, GOLD, GREEN, INK, LILAC, MUTED, RED, SURFACE, TRACK, Panel
+import time
+
+from kpi_collector import OWNER, PROJECTS, PURPOSES, publish
+from live_actions import UNKNOWN_PULLS, pr_summaries
+from panel import BG, BLUE, BODY, DIM, GOLD, GREEN, INK, LILAC, MUTED, RED, SURFACE, TONES, TRACK, Panel
 
 COLORS = (BLUE, LILAC, GREEN, GOLD, "ff9b78", "8f9eb4")
 OUTCOMES = {
@@ -169,15 +172,11 @@ def timing(p, y, row, peer, pr, months):
     else:
         caption = f"{len(peer)} comparable attempts   ·   {cohort[3]} cache"
     p.text(x, y + 86, caption, 12, MUTED, False, width)
-    p.text(
-        x,
-        y + 102,
-        f"Submit to jobs {secs(row['submission_to_last_job_seconds'])}  /  terminal {secs(row['submission_to_terminal_seconds'])}",
-        12,
-        MUTED,
-        False,
-        width,
-    )
+    start = row["started_at"][:16].replace("T", " ")
+    to_jobs = secs(row["submission_to_last_job_seconds"])
+    to_end = secs(row["submission_to_terminal_seconds"])
+    p.text(x, y + 102, f"Start {start}Z", 11.5, MUTED, False, 137)
+    p.text(x + width, y + 102, f"Submit → jobs {to_jobs} / end {to_end}", 11.5, MUTED, False, 172, "right")
 
 
 def tests(p, y, row, peer, project):
@@ -322,7 +321,28 @@ def latency(p, y, name, project):
     p.text(x, y + 100, f"Fixture deadline   {limit} s", 12, MUTED)
 
 
-def render(model):
+def open_prs(p, y, overview):
+    p.rect(17, y + 61, 197, 1, TRACK)
+    if overview.ready == "?":
+        p.text(17, y + 44, "Open PRs unverified", 12.5, GOLD)
+        return
+    total = overview.ready + overview.drafts
+    if not total:
+        p.text(17, y + 44, "No open PRs", 13, MUTED)
+        return
+    drafts = f"{overview.drafts} draft{'s' if overview.drafts != 1 else ''}"
+    p.text(17, y + 39, f"{total} open", 12.5, BODY, True, 60)
+    p.text(85, y + 39, f"{overview.ready} ready", 12.5, BLUE, True, 62)
+    p.text(214, y + 39, drafts, 12.5, LILAC, True, 66, "right")
+    p.text(17, y + 55, "PR checks", 12, MUTED)
+    p.text(214, y + 55, overview.checks, 12, TONES[overview.tone], True, 137, "right")
+
+
+def render(model, snapshot=None):
+    # The standalone SVG has no desktop inventory. Never mix owners.
+    pulls = {}
+    if snapshot and snapshot.get("owner") == OWNER:
+        pulls = pr_summaries(snapshot, time.time())[0]
     p = Panel()
     p.rect(0, 0, W, 270, BG, 13)
     p.rect(0, 0, W, 40, SURFACE, 13)
@@ -331,7 +351,7 @@ def render(model):
         p.rect(18 + i * 6, 29 - h, 4, h, GREEN, 1)
     p.text(46, 27, "Engineering KPIs", 18, INK, True)
     for x, label in (
-        (246, "PR CHANGES"),
+        (246, "LATEST PR CHANGES"),
         (568, "CI TIMING"),
         (915, "NATIVE TESTS"),
         (1266, "LINE COVERAGE"),
@@ -346,10 +366,19 @@ def render(model):
         pr = project.get("pr", {})
         attempts = project.get("attempts", [])
         row = select_attempt(project)
-        p.text(17, y + 25, "Runspindle" if name == "runspindle" else "Camera Lab", 18, INK, True)
+        overview = pulls.get(name)
+        if overview and pr:
+            # A promotion or push can land between the two collectors' reads.
+            current = snapshot.get("pr_checks", {}).get(f"{name}#{pr['number']}")
+            if (pr["state"] == "open") != bool(current) or (
+                current and (current.get("head") != pr["head"] or current.get("draft") != pr.get("draft"))
+            ):
+                overview = UNKNOWN_PULLS
+        checked = project.get("checked") or 0
+        p.text(17, y + 21, "Runspindle" if name == "runspindle" else "Camera Lab", 18, INK, True)
         p.text(
             214,
-            y + 24,
+            y + 20,
             "Syncing history" if project.get("backfilling") else f"{len(attempts)} saved",
             11.5,
             MUTED,
@@ -357,13 +386,18 @@ def render(model):
             81,
             "right",
         )
+        if overview:
+            open_prs(p, y, overview)
+            if overview.ready != "?":
+                checked = min(checked, snapshot["pr_inventory_checked"])
+        run_y = y + (92 if overview else 67)
         if pr:
             state = pr["state"]
             if state == "open" and isinstance(pr.get("draft"), bool):
                 state = "draft" if pr["draft"] else "ready"
             p.text(
                 17,
-                y + 44,
+                y + 76 if overview else y + 46,
                 f"#{pr['number']}   ·   {pr['head'][:7]}   ·   {state}",
                 13.5,
                 BLUE if state == "ready" else LILAC,
@@ -375,26 +409,23 @@ def render(model):
             jobs = len(row["jobs"])
             p.text(
                 17,
-                y + 61,
+                run_y,
                 f"{workflow}  ·  {jobs} job{'s' if jobs != 1 else ''}  ·  {row['run_id']}",
                 12,
                 BODY,
                 False,
                 208,
             )
-            p.text(
-                17, y + 80, f"Started {row['started_at'][:16].replace('T', ' ')} UTC", 12, MUTED, False, 208
-            )
         elif pr.get("run"):
-            p.text(17, y + 63, f"Run {pr['run']}   ·   attempt {pr['attempt']}", 12, MUTED, False, 208)
+            p.text(17, run_y, f"Run {pr['run']}   ·   attempt {pr['attempt']}", 12, MUTED, False, 208)
         offline = project.get("offline")
         p.add(
             "age",
             GOLD if offline else MUTED,
             17,
-            y + 102,
+            y + 107 if overview else y + 102,
             12,
-            project.get("checked") or 0,
+            checked,
             "Offline" if offline else "Checked",
         )
         peer = [

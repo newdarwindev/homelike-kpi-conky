@@ -88,7 +88,7 @@ class DesktopBehavior(unittest.TestCase):
         output = io.StringIO()
         with redirect_stdout(output):
             desktop.repos.display(s, [], 10000)
-        for label in ("READY", "DRAFTS", "GITHUB CHECKS", "#2 #3", "1 failed"):
+        for label in ("READY", "DRAFTS", "GITHUB CHECKS", "#2 #3", pulls["root"].checks):
             self.assertIn(label, view)
             self.assertIn(label, output.getvalue())
         self.assertIn("root#2 (draft): PR checks missing", str(health.lines(s, 10000)))
@@ -110,6 +110,10 @@ class DesktopBehavior(unittest.TestCase):
         self.assertEqual(pulls["app"].numbers, "#8 #9 #10 #11 +2")
         self.assertEqual(pulls["app"].checks, "No checks")
         self.assertIn("Repos 0s   ·   PRs 1m", desktop.repos.render(s, 10000).stream())
+        output = io.StringIO()
+        with redirect_stdout(output):
+            desktop.repos.display(s, [], 10000)
+        self.assertIn("6 #8 #9 #10 #11 +2", output.getvalue())
 
     def test_incomplete_or_old_pr_inventory_never_infers_ready(self):
         s = snapshot()
@@ -511,6 +515,53 @@ class ReceiptCollection(unittest.IsolatedAsyncioTestCase):
 
 
 class ReceiptSelection(unittest.TestCase):
+    def test_kpi_project_totals_keep_latest_pr_and_use_oldest_observation(self):
+        s = snapshot()
+        s.update(
+            owner=kpi.OWNER,
+            pr_inventory_checked=9850,
+            repos=[
+                dict(repository("runspindle"), pullRequests={"totalCount": 2}),
+                repository("meeting-camera-lab"),
+            ],
+            pr_checks={
+                "runspindle#42": dict(ok=True, checked=9850, draft=True, state="SUCCESS", head="123456789"),
+                "runspindle#41": dict(ok=True, checked=9850, draft=False, state="FAILURE"),
+            },
+        )
+        pr = dict(number=42, head="123456789", state="open", draft=True)
+        model = {"runspindle": dict(pr=pr, checked=9999)}
+        with (
+            patch.object(kpi_render, "publish") as publish,
+            patch.object(kpi_render.time, "time", return_value=10000),
+        ):
+            kpi_render.render(model, s)
+            stream = publish.call_args.args[1]
+            for label in (
+                "2 open",
+                "1 ready",
+                "1 draft",
+                "1 failed · 1 ok",
+                "No open PRs",
+                "#42   ·   1234567   ·   draft",
+                "No matching run",
+                "9850\tChecked",
+            ):
+                self.assertIn(label, stream)
+            self.assertNotIn("1 drafts", stream)
+            kpi_render.render(model, dict(s, pr_inventory_ok=False))
+            self.assertIn("Open PRs unverified", publish.call_args.args[1])
+            self.assertNotIn("2 open", publish.call_args.args[1])
+            for changed in [dict(draft=False), dict(head="different"), dict(state="merged")]:
+                kpi_render.render({"runspindle": dict(pr={**pr, **changed}, checked=9999)}, s)
+                self.assertIn("Open PRs unverified", publish.call_args.args[1])
+                self.assertNotIn("2 open", publish.call_args.args[1])
+            for other in (None, {}, dict(s, owner="different")):
+                kpi_render.render(model, other)
+                self.assertNotIn("2 open", publish.call_args.args[1])
+                self.assertNotIn("No open PRs", publish.call_args.args[1])
+                self.assertIn("#42   ·   1234567   ·   draft", publish.call_args.args[1])
+
     def test_latest_pr_distinguishes_draft_ready_and_merged(self):
         for state, draft, expected in [
             ("open", True, "draft"),

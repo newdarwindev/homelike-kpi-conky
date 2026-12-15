@@ -21,6 +21,12 @@ a PR count that changed between refreshes. **No checks** means GitHub
 returned no check rollup. Drafts also have explicit labels in Actions
 alerts and the latest PR strip.
 
+In Engineering KPIs, the counts and check results above the divider cover
+all open PRs for that project. The row age reflects the older of the PR
+inventory and the KPI observation. Standalone exports without the desktop
+inventory show only the latest PR. CI Timing includes the run start in UTC
+and the intervals from submission to job completion and to the final result.
+
 The strip follows the newest PR by creation time in each project. It matches
 the head, workflow type, run ID, attempt and result against receipts from
 successful, repository-owned report runs on the default branch. A PR

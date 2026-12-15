@@ -1,8 +1,9 @@
-"""Compact job observations shared by the collector and both dashboard panels."""
+"""Compact job and pull request observations shared by the dashboard panels."""
 
 import json
 import os
 import sqlite3
+from collections import Counter, defaultdict, namedtuple
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
@@ -25,6 +26,61 @@ FIELDS = (
     "created_at",
     "conclusion",
 )
+
+
+Pulls = namedtuple("Pulls", "ready drafts numbers checks tone")
+UNKNOWN_PULLS = Pulls("?", "?", "", "?", "warning")
+
+
+def pr_summaries(snapshot, now):
+    """Join the five-minute PR inventory to the faster repository counts."""
+    by_repo = defaultdict(list)
+    fresh = (
+        snapshot.get("pr_inventory_ok")
+        and now - snapshot.get("pr_inventory_checked", 0) <= 660
+        and snapshot.get("discovery_ok")
+        and now - snapshot.get("discovered", 0) <= 165
+        and now - snapshot.get("published", 0) <= 30
+    )
+    if fresh:
+        for key, pr in snapshot.get("pr_checks", {}).items():
+            name, number = key.rsplit("#", 1)
+            by_repo[name].append((int(number), pr))
+
+    result = {}
+    for repo in snapshot.get("repos", []):
+        name = repo["name"]
+        count = repo["pullRequests"]["totalCount"]
+        rows = by_repo[name]
+        if (
+            not fresh
+            or len(rows) != count
+            or any(
+                not pr.get("ok") or now - pr.get("checked", 0) > 660 or not isinstance(pr.get("draft"), bool)
+                for _, pr in rows
+            )
+        ):
+            result[name] = UNKNOWN_PULLS
+            continue
+        drafts = sorted(n for n, pr in rows if pr["draft"])
+        numbers = " ".join(f"#{n}" for n in drafts[-4:])
+        if len(drafts) > 4:
+            numbers += f" +{len(drafts) - 4}"
+        states = Counter(pr.get("state") for _, pr in rows)
+        failed = states["ERROR"] + states["FAILURE"]
+        waiting = states["PENDING"] + states["EXPECTED"]
+        missing = states[None]
+        parts = [(failed, "failed"), (waiting, "pending"), (missing, "missing"), (states["SUCCESS"], "ok")]
+        checks = " · ".join(f"{n} {label}" for n, label in parts if n)
+        tone = "error" if failed else "warning" if waiting else "muted" if missing else "good"
+        if missing and missing == count:
+            checks = "No checks"
+        if sum(n for n, _ in parts) != count:
+            checks, tone = "?", "warning"
+        result[name] = Pulls(count - len(drafts), len(drafts), numbers, checks, tone)
+    if not fresh or any(p.ready == "?" for p in result.values()):
+        return result, "?", "?"
+    return result, sum(p.ready for p in result.values()), sum(p.drafts for p in result.values())
 
 
 def read_snapshot():
