@@ -1,0 +1,475 @@
+stamp	1797352480
+line	75c9ff	26	26	26	49	2
+line	75c9ff	26	42	43	33	2
+dot	75c9ff	26	24	4.5
+dot	0e1725	26	24	2
+dot	75c9ff	26	50	4.5
+dot	0e1725	26	50	2
+dot	75c9ff	43	30	4.5
+dot	0e1725	43	30	2
+text	f1f6fc	62	33	23	1:0:left:sans	Repositories
+text	a1b4ca	63	54	13	0:258:left:sans	newdarwindev   /   Top 30 by last push
+rect	26384b	326	16	1	38	0
+text	a1b4ca	342	28	11	1:0:left:sans	OPEN PRs
+text	ffca79	342	54	22	1:80:left:sans	53
+text	a1b4ca	433	28	11	1:0:left:sans	READY
+text	75c9ff	433	54	22	1:80:left:sans	31
+text	a1b4ca	524	28	11	1:0:left:sans	DRAFTS
+text	b7adff	524	54	22	1:80:left:sans	22
+text	a1b4ca	615	28	11	1:0:left:sans	ISSUES
+text	75c9ff	615	54	22	1:80:left:sans	89
+rect	26384b	690	16	1	38	0
+text	a1b4ca	706	28	11	1:0:left:sans	ACTIVE JOBS
+text	f1f6fc	706	54	22	1:80:left:sans	7
+text	a1b4ca	797	28	11	1:0:left:sans	RUNNING
+text	a1b4ca	797	54	22	1:80:left:sans	0
+text	a1b4ca	888	28	11	1:0:left:sans	QUEUED
+text	ffca79	888	54	22	1:80:left:sans	7
+text	a1b4ca	979	28	11	1:0:left:sans	OTHER
+text	a1b4ca	979	54	22	1:80:left:sans	0
+rect	26384b	1054	16	1	38	0
+text	a1b4ca	1070	28	11	1:0:left:sans	ACTIONS
+text	61e2bd	1070	54	22	1:80:left:sans	30/30
+text	61e2bd	1355	30	14	1:175:right:sans	Up to date
+text	a1b4ca	1355	52	13	0:175:right:sans	Repos 7s   ·   PRs 3m
+rect	131f30	0	68	1376	47	0
+text	a1b4ca	339	87	11.5	1:0:right:sans	GITHUB CHECKS
+text	a1b4ca	46	87	11.5	1:0:left:sans	REPOSITORY
+text	a1b4ca	349	87	11.5	1:0:left:sans	LAST PUSH
+text	a1b4ca	818	87	11.5	1:0:left:sans	BRANCH
+text	a1b4ca	899	87	11.5	1:0:left:sans	COMMIT
+text	a1b4ca	980	87	11.5	1:0:left:sans	COMMITTED
+text	a1b4ca	1087	87	11.5	1:0:left:sans	SUBJECT
+text	a1b4ca	468	87	11.5	1:0:center:sans	PRs
+text	a1b4ca	520	87	11.5	1:0:center:sans	READY
+text	a1b4ca	582	87	11.5	1:0:center:sans	DRAFTS
+text	a1b4ca	778	87	11.5	1:0:center:sans	ISSUES
+text	75c9ff	66	106	11	1:0:left:sans	WORKFLOW / JOB
+text	75c9ff	349	106	11	1:0:left:sans	STATUS / AGE
+text	75c9ff	521	106	11	1:0:left:sans	BRANCH / PR
+text	75c9ff	692	106	11	1:0:left:sans	TRY
+text	75c9ff	741	106	11	1:0:left:sans	RUNNER
+text	75c9ff	899	106	11	1:0:left:sans	CURRENT STEP
+text	75c9ff	1187	106	11	1:0:left:sans	LAST CHECK
+rect	26384b	16	115	1344	1	0
+text	8196ae	16	129	11.5	0:0:left:mono	01
+rect	61e2bd	5	118	3	13.54054054054054	1
+text	61e2bd	46	129	13.33081081081081	1:156:left:sans	relay-service
+text	ffca79	339	129	12	1:129:right:sans	1 pending · 1 missing
+text	75c9ff	520	129	12.83081081081081	1:43:center:sans	2
+text	8196ae	582	129	12.83081081081081	1:43:center:sans	0
+text	d5e0ed	349	129	12.33081081081081	0:104:left:mono	12-15 11:24
+rect	382f26	450	116	35	16	4
+text	ffca79	468	129	12.83081081081081	1:42:center:sans	2
+rect	183047	760	116	35	16	4
+text	75c9ff	778	129	12.83081081081081	1:42:center:sans	4
+text	a1b4ca	818	129	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	129	12.33081081081081	0:73:left:mono	abcd0000
+text	a1b4ca	980	129	12.33081081081081	0:99:left:mono	12-15 11:24
+text	d5e0ed	1087	129	12.83081081081081	0:271:left:sans	Keep the newest delivery on reconnect
+rect	13293b	0	134	1376	17	0
+line	75c9ff	46	137	46	143	1.5
+line	75c9ff	46	143	55	143	1.5
+text	a1b4ca	66	146	13	0:271:left:sans	validation / integration
+text	a1b4ca	349	146	13	0:160:left:sans	queued 4m
+text	a1b4ca	521	146	13	0:159:left:sans	PR #11
+text	a1b4ca	692	146	13	0:37:left:sans	1
+text	a1b4ca	741	146	13	0:146:left:sans	—
+text	a1b4ca	899	146	13	0:276:left:sans	—
+text	a1b4ca	1187	146	13	0:166:left:sans	checked 7s ago
+rect	13293b	0	151	1376	18	0
+line	75c9ff	46	155	46	161	1.5
+line	75c9ff	46	161	55	161	1.5
+text	a1b4ca	66	164	13	0:271:left:sans	validation / format
+text	a1b4ca	349	164	13	0:160:left:sans	queued 4m
+text	a1b4ca	521	164	13	0:159:left:sans	PR #11
+text	a1b4ca	692	164	13	0:37:left:sans	1
+text	a1b4ca	741	164	13	0:146:left:sans	—
+text	a1b4ca	899	164	13	0:276:left:sans	—
+text	a1b4ca	1187	164	13	0:166:left:sans	checked 7s ago
+rect	111c2b	0	169	1376	17	0
+text	8196ae	16	181	11.5	0:0:left:mono	02
+text	f1f6fc	46	181	13.33081081081081	1:222:left:sans	trace-viewer
+text	a1b4ca	339	181	12	1:129:right:sans	No checks
+text	8196ae	520	181	12.83081081081081	1:43:center:sans	0
+text	b7adff	582	181	12.83081081081081	1:43:center:sans	1
+text	b7adff	605	181	12	0:143:left:sans	#3
+text	d5e0ed	349	181	12.33081081081081	0:104:left:mono	12-15 11:08
+rect	382f26	450	168	35	16	4
+text	ffca79	468	181	12.83081081081081	1:42:center:sans	1
+text	8196ae	778	181	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	181	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	181	12.33081081081081	0:73:left:mono	abcd0001
+text	a1b4ca	980	181	12.33081081081081	0:99:left:mono	12-15 11:08
+text	d5e0ed	1087	181	12.83081081081081	0:271:left:sans	Show queued spans in the timeline
+text	8196ae	16	199	11.5	0:0:left:mono	03
+text	f1f6fc	46	199	13.33081081081081	1:222:left:sans	engine
+text	a1b4ca	339	199	12	1:129:right:sans	No checks
+text	75c9ff	520	199	12.83081081081081	1:43:center:sans	2
+text	b7adff	582	199	12.83081081081081	1:43:center:sans	3
+text	b7adff	605	199	12	0:143:left:sans	#93 #94 #95
+text	d5e0ed	349	199	12.33081081081081	0:104:left:mono	12-15 10:20
+rect	382f26	450	186	35	16	4
+text	ffca79	468	199	12.83081081081081	1:42:center:sans	5
+rect	183047	760	186	35	16	4
+text	75c9ff	778	199	12.83081081081081	1:42:center:sans	5
+text	a1b4ca	818	199	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	199	12.33081081081081	0:73:left:mono	abcd0002
+text	a1b4ca	980	199	12.33081081081081	0:99:left:mono	12-15 10:20
+text	d5e0ed	1087	199	12.83081081081081	0:271:left:sans	Split the test matrix into smaller jobs
+rect	111c2b	0	204	1376	17	0
+text	8196ae	16	216	11.5	0:0:left:mono	04
+rect	61e2bd	5	206	3	13.54054054054054	1
+text	61e2bd	46	216	13.33081081081081	1:166:left:sans	platform
+text	a1b4ca	339	216	12	1:129:right:sans	10 missing · 3 ok
+text	75c9ff	520	216	12.83081081081081	1:43:center:sans	3
+text	b7adff	582	216	12.83081081081081	1:43:center:sans	10
+text	b7adff	605	216	12	0:143:left:sans	#115 #116 #117 #118 +6
+text	d5e0ed	349	216	12.33081081081081	0:104:left:mono	12-15 09:00
+rect	382f26	450	203	35	16	4
+text	ffca79	468	216	12.83081081081081	1:42:center:sans	13
+rect	183047	760	203	35	16	4
+text	75c9ff	778	216	12.83081081081081	1:42:center:sans	5
+text	a1b4ca	818	216	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	216	12.33081081081081	0:73:left:mono	abcd0003
+text	a1b4ca	980	216	12.33081081081081	0:99:left:mono	12-15 09:00
+text	d5e0ed	1087	216	12.83081081081081	0:271:left:sans	Refresh the Linux build image
+rect	13293b	0	221	1376	18	0
+line	75c9ff	46	225	46	231	1.5
+line	75c9ff	46	231	55	231	1.5
+text	a1b4ca	66	234	13	0:271:left:sans	validation / mutation_1
+text	ffca79	349	234	13	0:160:left:sans	queued 38m
+text	a1b4ca	521	234	13	0:159:left:sans	main
+text	a1b4ca	692	234	13	0:37:left:sans	1
+text	a1b4ca	741	234	13	0:146:left:sans	—
+text	a1b4ca	899	234	13	0:276:left:sans	—
+text	a1b4ca	1187	234	13	0:166:left:sans	checked 7s ago
+rect	13293b	0	239	1376	17	0
+line	75c9ff	46	242	46	248	1.5
+line	75c9ff	46	248	55	248	1.5
+text	a1b4ca	66	251	13	0:271:left:sans	validation / component
+text	ffca79	349	251	13	0:160:left:sans	queued 38m
+text	a1b4ca	521	251	13	0:159:left:sans	main
+text	a1b4ca	692	251	13	0:37:left:sans	1
+text	a1b4ca	741	251	13	0:146:left:sans	—
+text	a1b4ca	899	251	13	0:276:left:sans	—
+text	a1b4ca	1187	251	13	0:166:left:sans	checked 7s ago
+rect	13293b	0	256	1376	18	0
+line	75c9ff	46	260	46	266	1.5
+line	75c9ff	46	266	55	266	1.5
+text	a1b4ca	66	269	13	0:271:left:sans	validation / mutation_4
+text	ffca79	349	269	13	0:160:left:sans	queued 38m
+text	a1b4ca	521	269	13	0:159:left:sans	main
+text	a1b4ca	692	269	13	0:37:left:sans	1
+text	a1b4ca	741	269	13	0:146:left:sans	—
+text	a1b4ca	899	269	13	0:276:left:sans	—
+text	a1b4ca	1187	269	13	0:166:left:sans	checked 7s ago
+rect	13293b	0	274	1376	17	0
+line	75c9ff	46	277	46	283	1.5
+line	75c9ff	46	283	55	283	1.5
+text	a1b4ca	66	286	13	0:271:left:sans	validation / mutation_2
+text	ffca79	349	286	13	0:160:left:sans	queued 38m
+text	a1b4ca	521	286	13	0:159:left:sans	main
+text	a1b4ca	692	286	13	0:37:left:sans	1
+text	a1b4ca	741	286	13	0:146:left:sans	—
+text	a1b4ca	899	286	13	0:276:left:sans	—
+text	a1b4ca	1187	286	13	0:166:left:sans	checked 7s ago
+rect	13293b	0	291	1376	18	0
+line	75c9ff	46	295	46	301	1.5
+line	75c9ff	46	301	55	301	1.5
+text	a1b4ca	66	304	13	0:271:left:sans	validation / quality
+text	ffca79	349	304	13	0:160:left:sans	queued 38m
+text	a1b4ca	521	304	13	0:159:left:sans	main
+text	a1b4ca	692	304	13	0:37:left:sans	1
+text	a1b4ca	741	304	13	0:146:left:sans	—
+text	a1b4ca	899	304	13	0:276:left:sans	—
+text	a1b4ca	1187	304	13	0:166:left:sans	checked 7s ago
+rect	111c2b	0	309	1376	17	0
+text	8196ae	16	322	11.5	0:0:left:mono	05
+text	f1f6fc	46	322	13.33081081081081	1:293:left:sans	meeting-camera-lab
+text	d5e0ed	349	322	12.33081081081081	0:104:left:mono	12-15 07:08
+text	8196ae	468	322	12.83081081081081	0:42:center:sans	0
+rect	183047	760	309	35	16	4
+text	75c9ff	778	322	12.83081081081081	1:42:center:sans	12
+text	a1b4ca	818	322	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	322	12.33081081081081	0:73:left:mono	abcd0004
+text	a1b4ca	980	322	12.33081081081081	0:99:left:mono	12-15 07:08
+text	d5e0ed	1087	322	12.83081081081081	0:271:left:sans	Measure the first successful handoff
+text	8196ae	16	339	11.5	0:0:left:mono	06
+text	f1f6fc	46	339	13.33081081081081	1:173:left:sans	runspindle
+text	ff899b	339	339	12	1:129:right:sans	1 failed · 20 ok
+text	75c9ff	520	339	12.83081081081081	1:43:center:sans	18
+text	b7adff	582	339	12.83081081081081	1:43:center:sans	3
+text	b7adff	605	339	12	0:143:left:sans	#176 #179 #186
+text	d5e0ed	349	339	12.33081081081081	0:104:left:mono	12-15 04:44
+rect	382f26	450	326	35	16	4
+text	ffca79	468	339	12.83081081081081	1:42:center:sans	21
+rect	183047	760	326	35	16	4
+text	75c9ff	778	339	12.83081081081081	1:42:center:sans	25
+text	a1b4ca	818	339	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	339	12.33081081081081	0:73:left:mono	abcd0005
+text	a1b4ca	980	339	12.33081081081081	0:99:left:mono	12-15 04:44
+text	d5e0ed	1087	339	12.83081081081081	0:271:left:sans	Update component references and scenario checks
+rect	111c2b	0	344	1376	18	0
+text	8196ae	16	357	11.5	0:0:left:mono	07
+text	f1f6fc	46	357	13.33081081081081	1:222:left:sans	control-room
+text	a1b4ca	339	357	12	1:129:right:sans	No checks
+text	75c9ff	520	357	12.83081081081081	1:43:center:sans	2
+text	8196ae	582	357	12.83081081081081	1:43:center:sans	0
+text	d5e0ed	349	357	12.33081081081081	0:104:left:mono	12-15 01:48
+rect	382f26	450	344	35	16	4
+text	ffca79	468	357	12.83081081081081	1:42:center:sans	2
+rect	183047	760	344	35	16	4
+text	75c9ff	778	357	12.83081081081081	1:42:center:sans	5
+text	a1b4ca	818	357	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	357	12.33081081081081	0:73:left:mono	abcd0006
+text	a1b4ca	980	357	12.33081081081081	0:99:left:mono	12-15 01:48
+text	d5e0ed	1087	357	12.83081081081081	0:271:left:sans	Restore selected tab on startup
+text	8196ae	16	374	11.5	0:0:left:mono	08
+text	f1f6fc	46	374	13.33081081081081	1:222:left:sans	data-pipeline
+text	a1b4ca	339	374	12	1:129:right:sans	No checks
+text	75c9ff	520	374	12.83081081081081	1:43:center:sans	2
+text	8196ae	582	374	12.83081081081081	1:43:center:sans	0
+text	d5e0ed	349	374	12.33081081081081	0:104:left:mono	12-14 22:20
+rect	382f26	450	361	35	16	4
+text	ffca79	468	374	12.83081081081081	1:42:center:sans	2
+rect	183047	760	361	35	16	4
+text	75c9ff	778	374	12.83081081081081	1:42:center:sans	7
+text	a1b4ca	818	374	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	374	12.33081081081081	0:73:left:mono	abcd0007
+text	a1b4ca	980	374	12.33081081081081	0:99:left:mono	12-14 22:20
+text	d5e0ed	1087	374	12.83081081081081	0:271:left:sans	Make imports repeatable
+rect	111c2b	0	379	1376	18	0
+text	8196ae	16	392	11.5	0:0:left:mono	09
+text	f1f6fc	46	392	13.33081081081081	1:222:left:sans	web-client
+text	a1b4ca	339	392	12	1:129:right:sans	No checks
+text	75c9ff	520	392	12.83081081081081	1:43:center:sans	2
+text	b7adff	582	392	12.83081081081081	1:43:center:sans	1
+text	b7adff	605	392	12	0:143:left:sans	#102
+text	d5e0ed	349	392	12.33081081081081	0:104:left:mono	12-14 18:20
+rect	382f26	450	379	35	16	4
+text	ffca79	468	392	12.83081081081081	1:42:center:sans	3
+rect	183047	760	379	35	16	4
+text	75c9ff	778	392	12.83081081081081	1:42:center:sans	9
+text	a1b4ca	818	392	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	392	12.33081081081081	0:73:left:mono	abcd0008
+text	a1b4ca	980	392	12.33081081081081	0:99:left:mono	12-14 18:20
+text	d5e0ed	1087	392	12.83081081081081	0:271:left:sans	Keep navigation state across reloads
+text	8196ae	16	409	11.5	0:0:left:mono	10
+text	f1f6fc	46	409	13.33081081081081	1:293:left:sans	demo-workspace
+text	d5e0ed	349	409	12.33081081081081	0:104:left:mono	12-14 13:48
+text	8196ae	468	409	12.83081081081081	0:42:center:sans	0
+text	8196ae	778	409	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	409	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	409	12.33081081081081	0:73:left:mono	abcd0009
+text	a1b4ca	980	409	12.33081081081081	0:99:left:mono	12-14 13:48
+text	d5e0ed	1087	409	12.83081081081081	0:271:left:sans	Add a walkthrough for new members
+rect	111c2b	0	414	1376	18	0
+text	8196ae	16	427	11.5	0:0:left:mono	11
+text	f1f6fc	46	427	13.33081081081081	1:293:left:sans	runner-canary
+text	d5e0ed	349	427	12.33081081081081	0:104:left:mono	12-14 08:44
+text	8196ae	468	427	12.83081081081081	0:42:center:sans	0
+text	8196ae	778	427	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	427	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	427	12.33081081081081	0:73:left:mono	abcd000a
+text	a1b4ca	980	427	12.33081081081081	0:99:left:mono	12-14 08:44
+text	d5e0ed	1087	427	12.83081081081081	0:271:left:sans	Report queue age at startup
+text	8196ae	16	444	11.5	0:0:left:mono	12
+text	f1f6fc	46	444	13.33081081081081	1:293:left:sans	registry
+text	d5e0ed	349	444	12.33081081081081	0:104:left:mono	12-14 03:08
+text	8196ae	468	444	12.83081081081081	0:42:center:sans	0
+text	8196ae	778	444	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	444	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	444	12.33081081081081	0:73:left:mono	abcd000b
+text	a1b4ca	980	444	12.33081081081081	0:99:left:mono	12-14 03:08
+text	d5e0ed	1087	444	12.83081081081081	0:271:left:sans	Sort releases by date
+rect	111c2b	0	449	1376	18	0
+text	8196ae	16	462	11.5	0:0:left:mono	13
+text	f1f6fc	46	462	13.33081081081081	1:293:left:sans	portfolio
+text	d5e0ed	349	462	12.33081081081081	0:104:left:mono	12-13 21:00
+text	8196ae	468	462	12.83081081081081	0:42:center:sans	0
+text	8196ae	778	462	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	462	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	462	12.33081081081081	0:73:left:mono	abcd000c
+text	a1b4ca	980	462	12.33081081081081	0:99:left:mono	12-13 21:00
+text	d5e0ed	1087	462	12.83081081081081	0:271:left:sans	Adjust spacing on mobile
+text	8196ae	16	479	11.5	0:0:left:mono	14
+text	f1f6fc	46	479	13.33081081081081	1:293:left:sans	actions-runner-pool
+text	d5e0ed	349	479	12.33081081081081	0:104:left:mono	12-13 14:20
+text	8196ae	468	479	12.83081081081081	0:42:center:sans	0
+text	8196ae	778	479	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	479	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	479	12.33081081081081	0:73:left:mono	abcd000d
+text	a1b4ca	980	479	12.33081081081081	0:99:left:mono	12-13 14:20
+text	d5e0ed	1087	479	12.83081081081081	0:271:left:sans	Document the concurrency limit
+rect	111c2b	0	484	1376	18	0
+text	8196ae	16	497	11.5	0:0:left:mono	15
+text	f1f6fc	46	497	13.33081081081081	1:293:left:sans	release-explainer
+text	d5e0ed	349	497	12.33081081081081	0:104:left:mono	12-13 07:08
+text	8196ae	468	497	12.83081081081081	0:42:center:sans	0
+text	8196ae	778	497	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	497	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	497	12.33081081081081	0:73:left:mono	abcd000e
+text	a1b4ca	980	497	12.33081081081081	0:99:left:mono	12-13 07:08
+text	d5e0ed	1087	497	12.83081081081081	0:271:left:sans	Align captions with chapter breaks
+text	8196ae	16	514	11.5	0:0:left:mono	16
+text	f1f6fc	46	514	13.33081081081081	1:293:left:sans	homelike-kpi-conky
+text	d5e0ed	349	514	12.33081081081081	0:104:left:mono	12-12 23:24
+text	8196ae	468	514	12.83081081081081	0:42:center:sans	0
+text	8196ae	778	514	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	514	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	514	12.33081081081081	0:73:left:mono	abcd000f
+text	a1b4ca	980	514	12.33081081081081	0:99:left:mono	12-12 23:24
+text	d5e0ed	1087	514	12.83081081081081	0:271:left:sans	Show ready and draft PRs separately
+rect	111c2b	0	519	1376	18	0
+text	8196ae	16	532	11.5	0:0:left:mono	17
+text	f1f6fc	46	532	13.33081081081081	1:222:left:sans	host-agent
+text	a1b4ca	339	532	12	1:129:right:sans	No checks
+text	8196ae	520	532	12.83081081081081	1:43:center:sans	0
+text	b7adff	582	532	12.83081081081081	1:43:center:sans	1
+text	b7adff	605	532	12	0:143:left:sans	#52
+text	d5e0ed	349	532	12.33081081081081	0:104:left:mono	12-12 15:08
+rect	382f26	450	519	35	16	4
+text	ffca79	468	532	12.83081081081081	1:42:center:sans	1
+rect	183047	760	519	35	16	4
+text	75c9ff	778	532	12.83081081081081	1:42:center:sans	3
+text	a1b4ca	818	532	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	532	12.33081081081081	0:73:left:mono	abcd0010
+text	a1b4ca	980	532	12.33081081081081	0:99:left:mono	12-12 15:08
+text	d5e0ed	1087	532	12.83081081081081	0:271:left:sans	Group devices by volume
+text	8196ae	16	550	11.5	0:0:left:mono	18
+text	f1f6fc	46	550	13.33081081081081	1:222:left:sans	demo-suite
+text	a1b4ca	339	550	12	1:129:right:sans	No checks
+text	8196ae	520	550	12.83081081081081	1:43:center:sans	0
+text	b7adff	582	550	12.83081081081081	1:43:center:sans	2
+text	b7adff	605	550	12	0:143:left:sans	#16 #18
+text	d5e0ed	349	550	12.33081081081081	0:104:left:mono	12-12 06:20
+rect	382f26	450	537	35	16	4
+text	ffca79	468	550	12.83081081081081	1:42:center:sans	2
+text	8196ae	778	550	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	550	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	550	12.33081081081081	0:73:left:mono	abcd0011
+text	a1b4ca	980	550	12.33081081081081	0:99:left:mono	12-12 06:20
+text	d5e0ed	1087	550	12.83081081081081	0:271:left:sans	Record the expected output for replay
+rect	111c2b	0	555	1376	17	0
+text	8196ae	16	567	11.5	0:0:left:mono	19
+text	f1f6fc	46	567	13.33081081081081	1:293:left:sans	local-development-cloud-infrastructure
+text	d5e0ed	349	567	12.33081081081081	0:104:left:mono	12-11 21:00
+text	8196ae	468	567	12.83081081081081	0:42:center:sans	0
+rect	183047	760	554	35	16	4
+text	75c9ff	778	567	12.83081081081081	1:42:center:sans	6
+text	a1b4ca	818	567	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	567	12.33081081081081	0:73:left:mono	abcd0012
+text	a1b4ca	980	567	12.33081081081081	0:99:left:mono	12-11 21:00
+text	d5e0ed	1087	567	12.83081081081081	0:271:left:sans	Add a local deployment example
+text	8196ae	16	585	11.5	0:0:left:mono	20
+text	f1f6fc	46	585	13.33081081081081	1:293:left:sans	usage-meter
+text	d5e0ed	349	585	12.33081081081081	0:104:left:mono	12-11 11:08
+text	8196ae	468	585	12.83081081081081	0:42:center:sans	0
+text	8196ae	778	585	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	585	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	585	12.33081081081081	0:73:left:mono	abcd0013
+text	a1b4ca	980	585	12.33081081081081	0:99:left:mono	12-11 11:08
+text	d5e0ed	1087	585	12.83081081081081	0:271:left:sans	Separate retries from new requests
+rect	111c2b	0	590	1376	17	0
+text	8196ae	16	602	11.5	0:0:left:mono	21
+text	f1f6fc	46	602	13.33081081081081	1:293:left:sans	editor-observability
+text	d5e0ed	349	602	12.33081081081081	0:104:left:mono	12-11 00:44
+text	8196ae	468	602	12.83081081081081	0:42:center:sans	0
+text	8196ae	778	602	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	602	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	602	12.33081081081081	0:73:left:mono	abcd0014
+text	a1b4ca	980	602	12.33081081081081	0:99:left:mono	12-11 00:44
+text	d5e0ed	1087	602	12.83081081081081	0:271:left:sans	Show sample age
+text	8196ae	16	620	11.5	0:0:left:mono	22
+text	f1f6fc	46	620	13.33081081081081	1:257:left:sans	next-experiment
+text	61e2bd	339	620	12	1:129:right:sans	1 ok
+text	8196ae	520	620	12.83081081081081	1:43:center:sans	0
+text	b7adff	582	620	12.83081081081081	1:43:center:sans	1
+text	b7adff	605	620	12	0:143:left:sans	#78
+text	d5e0ed	349	620	12.33081081081081	0:104:left:mono	12-10 13:48
+rect	382f26	450	607	35	16	4
+text	ffca79	468	620	12.83081081081081	1:42:center:sans	1
+rect	183047	760	607	35	16	4
+text	75c9ff	778	620	12.83081081081081	1:42:center:sans	2
+text	a1b4ca	818	620	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	620	12.33081081081081	0:73:left:mono	abcd0015
+text	a1b4ca	980	620	12.33081081081081	0:99:left:mono	12-10 13:48
+text	d5e0ed	1087	620	12.83081081081081	0:271:left:sans	Compare the candidate with the baseline
+rect	111c2b	0	625	1376	17	0
+text	8196ae	16	637	11.5	0:0:left:mono	23
+text	f1f6fc	46	637	13.33081081081081	1:293:left:sans	remote-desktop-fonts
+text	d5e0ed	349	637	12.33081081081081	0:104:left:mono	12-10 02:20
+text	8196ae	468	637	12.83081081081081	0:42:center:sans	0
+text	8196ae	778	637	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	637	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	637	12.33081081081081	0:73:left:mono	abcd0016
+text	a1b4ca	980	637	12.33081081081081	0:99:left:mono	12-10 02:20
+text	d5e0ed	1087	637	12.83081081081081	0:271:left:sans	Document font fallbacks
+text	8196ae	16	655	11.5	0:0:left:mono	24
+text	f1f6fc	46	655	13.33081081081081	1:293:left:sans	test-bench
+text	d5e0ed	349	655	12.33081081081081	0:104:left:mono	12-09 14:20
+text	8196ae	468	655	12.83081081081081	0:42:center:sans	0
+text	8196ae	778	655	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	655	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	655	12.33081081081081	0:73:left:mono	abcd0017
+text	a1b4ca	980	655	12.33081081081081	0:99:left:mono	12-09 14:20
+text	d5e0ed	1087	655	12.83081081081081	0:271:left:sans	Keep the worker image reproducible
+rect	111c2b	0	660	1376	17	0
+text	8196ae	16	672	11.5	0:0:left:mono	25
+text	f1f6fc	46	672	13.33081081081081	1:293:left:sans	capture-lab
+text	d5e0ed	349	672	12.33081081081081	0:104:left:mono	12-09 01:48
+text	8196ae	468	672	12.83081081081081	0:42:center:sans	0
+text	8196ae	778	672	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	672	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	672	12.33081081081081	0:73:left:mono	abcd0018
+text	a1b4ca	980	672	12.33081081081081	0:99:left:mono	12-09 01:48
+text	d5e0ed	1087	672	12.83081081081081	0:271:left:sans	Add a short recording preset
+text	8196ae	16	690	11.5	0:0:left:mono	26
+text	f1f6fc	46	690	13.33081081081081	1:293:left:sans	audio-monitor
+text	d5e0ed	349	690	12.33081081081081	0:104:left:mono	12-08 12:44
+text	8196ae	468	690	12.83081081081081	0:42:center:sans	0
+text	8196ae	778	690	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	690	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	690	12.33081081081081	0:73:left:mono	abcd0019
+text	a1b4ca	980	690	12.33081081081081	0:99:left:mono	12-08 12:44
+text	d5e0ed	1087	690	12.83081081081081	0:271:left:sans	Display the input level
+rect	111c2b	0	695	1376	17	0
+text	8196ae	16	707	11.5	0:0:left:mono	27
+text	f1f6fc	46	707	13.33081081081081	1:293:left:sans	design-review
+text	d5e0ed	349	707	12.33081081081081	0:104:left:mono	12-07 23:08
+text	8196ae	468	707	12.83081081081081	0:42:center:sans	0
+text	8196ae	778	707	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	707	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	707	12.33081081081081	0:73:left:mono	abcd001a
+text	a1b4ca	980	707	12.33081081081081	0:99:left:mono	12-07 23:08
+text	d5e0ed	1087	707	12.83081081081081	0:271:left:sans	Update the high contrast palette
+text	8196ae	16	725	11.5	0:0:left:mono	28
+text	f1f6fc	46	725	13.33081081081081	1:293:left:sans	interface-lab
+text	d5e0ed	349	725	12.33081081081081	0:104:left:mono	12-07 09:00
+text	8196ae	468	725	12.83081081081081	0:42:center:sans	0
+text	8196ae	778	725	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	725	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	725	12.33081081081081	0:73:left:mono	abcd001b
+text	a1b4ca	980	725	12.33081081081081	0:99:left:mono	12-07 09:00
+text	d5e0ed	1087	725	12.83081081081081	0:271:left:sans	Make the sidebar resize with the window
+rect	111c2b	0	730	1376	17	0
+text	8196ae	16	742	11.5	0:0:left:mono	29
+text	f1f6fc	46	742	13.33081081081081	1:293:left:sans	sample-data
+text	d5e0ed	349	742	12.33081081081081	0:104:left:mono	12-06 18:20
+text	8196ae	468	742	12.83081081081081	0:42:center:sans	0
+text	8196ae	778	742	12.83081081081081	0:42:center:sans	0
+text	a1b4ca	818	742	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	742	12.33081081081081	0:73:left:mono	abcd001c
+text	a1b4ca	980	742	12.33081081081081	0:99:left:mono	12-06 18:20
+text	d5e0ed	1087	742	12.83081081081081	0:271:left:sans	Add a deterministic seed
+text	8196ae	16	760	11.5	0:0:left:mono	30
+text	f1f6fc	46	760	13.33081081081081	1:293:left:sans	report-export
+text	d5e0ed	349	760	12.33081081081081	0:104:left:mono	12-06 03:08
+text	8196ae	468	760	12.83081081081081	0:42:center:sans	0
+rect	183047	760	747	35	16	4
+text	75c9ff	778	760	12.83081081081081	1:42:center:sans	6
+text	a1b4ca	818	760	12.83081081081081	0:73:left:sans	main
+text	b7adff	899	760	12.33081081081081	0:73:left:mono	abcd001d
+text	a1b4ca	980	760	12.33081081081081	0:99:left:mono	12-06 03:08
+text	d5e0ed	1087	760	12.83081081081081	0:271:left:sans	Keep timestamps in UTC

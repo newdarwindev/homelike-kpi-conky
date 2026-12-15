@@ -35,6 +35,21 @@ tests, coverage or latency measurements stay visibly unavailable. The
 existing fixture importer accepts a local receipt via
 `kpi_collector.py --import-fixture RECEIPT.json`.
 
+## Dashboard reference
+
+[![Three-panel Conky dashboard with repository readiness, Actions health and engineering KPIs](tests/fixtures/dashboard/dashboard.png)](tests/fixtures/dashboard/dashboard.png)
+
+This 1920 × 1080 test fixture recreates the December 15, 2026 layout.
+It freezes 53 open PRs across 30 repositories, with 31 ready, 22 drafts
+and seven queued jobs. Runspindle has 18 ready and three drafts. All
+three drafts have green GitHub checks, while a ready PR has a failure.
+The KPI strip contrasts a PR timing measurement with a merged change
+that has test and coverage results.
+
+[Sample inputs](tests/dashboard_fixture.py) preserve those distinctions
+using fictional commit subjects, identifiers, machine readings and private
+project metrics. Only the offline fixture feeds this preview.
+
 ## Live widget
 
 [![Engineering KPI Conky widget](https://newdarwindev.github.io/homelike-kpi-conky/kpi.svg)](https://newdarwindev.github.io/homelike-kpi-conky/)
@@ -118,6 +133,22 @@ on private virtual servers. With xrandr they also exercise a resize.
 python3 -B -m unittest discover -s tests
 python3 -B -m unittest discover -s .config/conky
 ```
+
+The [golden test](tests/test_dashboard_golden.py) compares all three drawing
+streams in [the fixture directory](tests/fixtures/dashboard) with fixed
+time and data. It needs no desktop, GitHub access or collector services.
+For a pixel comparison, the headless preview runs the actual Lua layout
+and Cairo renderer. The reference used Conky 1.24.2, Cairo 1.18.4, Lato
+2.015 and Liberation Mono 2.1.5. Pixel comparison also requires Pycairo.
+
+```sh
+python3 -B tests/test_dashboard_golden.py --check-image
+```
+
+After an intentional design change, run
+`python3 -B tests/test_dashboard_golden.py --update` and review the PNG
+and drawing stream diffs together. The command only writes test fixtures.
+Keep private screenshots and live collector output out of this directory.
 
 To collect and render the same KPI data once in a separate state directory,
 use the authenticated GitHub CLI and run the following from the project root.

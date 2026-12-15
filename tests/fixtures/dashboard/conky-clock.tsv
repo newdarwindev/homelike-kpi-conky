@@ -1,0 +1,108 @@
+stamp	1797352480
+rect	131f30	0	104	508	122	0
+rect	131f30	0	355	508	105	0
+rect	26384b	0	460	508	1	0
+rect	26384b	0	104	508	1	0
+rect	b7adff	16	114	3	12	1.5
+text	f1f6fc	26	125	14	1:0:left:sans	Actions runners
+text	61e2bd	492	125	12.5	1:313:right:sans	Strix dispatcher active   ·   2 standard slots
+text	b7adff	16	144	12.5	1:47:left:sans	Slot 0
+text	d5e0ed	69	144	12.5	0:422:left:sans	VM inactive · idle
+text	a1b4ca	30	161	12	0:356:left:sans	Last job · engine · validation / linux
+text	61e2bd	492	161	12	1:100:right:sans	success
+text	b7adff	16	178	12.5	1:47:left:sans	Slot 1
+text	d5e0ed	69	178	12.5	0:422:left:sans	VM inactive · idle
+text	a1b4ca	30	195	12	0:356:left:sans	Last job · platform · validation / component
+text	61e2bd	492	195	12	1:100:right:sans	success
+text	d5e0ed	16	216	12	0:387:left:sans	GitHub · 0 self-hosted runners · 11 repos checked
+text	8196ae	492	216	11.5	0:88:right:sans	11:34:33
+rect	26384b	0	226	508	1	0
+rect	75c9ff	16	236	3	12	1.5
+text	f1f6fc	26	247	14	1:0:left:sans	Actions health
+text	ff899b	264	247	12.5	1:74:right:sans	2 errors
+text	ffca79	363	247	12.5	1:96:right:sans	4 warnings
+text	a1b4ca	492	247	12	0:115:right:sans	60 checked
+dot	ff899b	20	262	2.6
+text	d5e0ed	31	266	12.5	0:460:left:sans	runspindle#172: PR checks failure · validation
+dot	ff899b	20	278	2.6
+text	d5e0ed	31	282	12.5	0:238:left:sans	platform: validation
+text	ff899b	350	282	12	1:78:right:sans	failure
+text	a1b4ca	399	282	11.5	0:46:right:sans	Dec 15
+text	a1b4ca	492	282	12	0:89:right:mono	102
+dot	ffca79	20	294	2.6
+text	d5e0ed	31	298	12.5	0:460:left:sans	relay-service#12: PR checks missing
+dot	ffca79	20	310	2.6
+text	d5e0ed	31	314	12.5	0:460:left:sans	engine#93 (draft): PR checks missing
+dot	ffca79	20	326	2.6
+text	d5e0ed	31	330	12.5	0:460:left:sans	trace-viewer#3 (draft): PR checks missing
+dot	ffca79	20	342	2.6
+text	d5e0ed	31	346	12.5	0:380:left:sans	demo-suite: preview
+text	ffca79	492	346	12	1:77:right:sans	has no runs
+rect	26384b	0	355	508	1	0
+rect	61e2bd	16	365	3	12	1.5
+text	f1f6fc	26	376	14	1:0:left:sans	Workloads
+text	d5e0ed	199	376	12.5	1:73:right:sans	VMs  1
+text	d5e0ed	307	376	12.5	1:95:right:sans	Docker  1
+text	61e2bd	492	376	12.5	1:177:right:sans	K8s 6/6 ready
+text	75c9ff	16	392	12	0:435:left:sans	Containers   preview
+text	8196ae	492	392	11.5	0:36:right:sans	1/2
+text	d5e0ed	16	758	12	0:245:left:sans	420 processes   ·   3 running
+text	75c9ff	16	406	11	1:0:left:sans	TOP CPU   /   HOST SHARE
+text	d5e0ed	16	422	12.5	0:155:left:sans	compiler
+text	75c9ff	246	422	12.5	1:74:right:sans	3.52%
+text	d5e0ed	16	437	12.5	0:155:left:sans	test-worker
+text	75c9ff	246	437	12.5	1:74:right:sans	2.38%
+text	d5e0ed	16	452	12.5	0:155:left:sans	browser
+text	75c9ff	246	452	12.5	1:74:right:sans	1.06%
+text	61e2bd	261	406	11	1:0:left:sans	TOP MEMORY   /   RSS
+text	d5e0ed	261	422	12.5	0:155:left:sans	editor
+text	61e2bd	491	422	12.5	1:74:right:sans	2.44 GiB
+text	d5e0ed	261	437	12.5	0:155:left:sans	browser
+text	61e2bd	491	437	12.5	1:74:right:sans	1.52 GiB
+text	d5e0ed	261	452	12.5	0:155:left:sans	test-worker
+text	61e2bd	491	452	12.5	1:74:right:sans	620 MiB
+rect	26384b	0	556	508	1	0
+rect	ffca79	16	566	3	12	1.5
+text	f1f6fc	26	577	14	1:0:left:sans	Storage
+text	8196ae	132	577	10.5	1:94:left:sans	FREE   /   USED
+text	61e2bd	492	577	12	0:263:right:sans	Pool 54% used · metadata 3%
+text	d5e0ed	16	596	12.5	0:97:left:sans	/
+text	61e2bd	152	596	12.5	1:50:right:sans	64G
+text	a1b4ca	193	596	12	0:36:right:sans	75%
+rect	26384b	202	589	45	4	2
+rect	61e2bd	202	589	33.75	4	2
+text	d5e0ed	261	596	12.5	0:97:left:sans	/data
+text	d5e0ed	397	596	12.5	1:50:right:sans	120G
+text	a1b4ca	438	596	12	0:36:right:sans	25%
+rect	26384b	447	589	45	4	2
+rect	61e2bd	447	589	11.25	4	2
+text	d5e0ed	16	614	12.5	0:97:left:sans	/builds
+text	d5e0ed	152	614	12.5	1:50:right:sans	16G
+text	a1b4ca	193	614	12	0:36:right:sans	84%
+rect	26384b	202	607	45	4	2
+rect	ffca79	202	607	37.800000000000004	4	2
+text	d5e0ed	261	614	12.5	0:97:left:sans	/cache
+text	d5e0ed	397	614	12.5	1:50:right:sans	240G
+text	a1b4ca	438	614	12	0:36:right:sans	52%
+rect	26384b	447	607	45	4	2
+rect	61e2bd	447	607	23.400000000000002	4	2
+text	d5e0ed	16	632	12.5	0:97:left:sans	/containers
+text	d5e0ed	152	632	12.5	1:50:right:sans	220G
+text	a1b4ca	193	632	12	0:36:right:sans	14%
+rect	26384b	202	625	45	4	2
+rect	61e2bd	202	625	6.3	4	2
+text	d5e0ed	261	632	12.5	0:97:left:sans	/cluster
+text	d5e0ed	397	632	12.5	1:50:right:sans	20G
+text	a1b4ca	438	632	12	0:36:right:sans	38%
+rect	26384b	447	625	45	4	2
+rect	61e2bd	447	625	17.1	4	2
+text	d5e0ed	16	650	12.5	0:97:left:sans	/shared
+text	d5e0ed	152	650	12.5	1:50:right:sans	9.5G
+text	a1b4ca	193	650	12	0:36:right:sans	42%
+rect	26384b	202	643	45	4	2
+rect	61e2bd	202	643	18.900000000000002	4	2
+text	d5e0ed	261	650	12.5	0:97:left:sans	Swap
+text	d5e0ed	397	650	12.5	1:50:right:sans	8G
+text	a1b4ca	438	650	12	0:36:right:sans	4%
+rect	26384b	447	643	45	4	2
+rect	61e2bd	447	643	1.8	4	2
