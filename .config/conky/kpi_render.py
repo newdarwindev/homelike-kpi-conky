@@ -96,7 +96,10 @@ def timing(p, y, row, peer, pr, months):
     x, width = 568, 316
     status = pr.get("result") or pr.get("ci")
     if not row:
-        label = (status or "Awaiting CI").replace("_", " ").capitalize()
+        draft = pr.get("draft") is True and pr.get("state") == "open"
+        label = (
+            status.replace("_", " ").capitalize() if status else "No matching run" if draft else "Awaiting CI"
+        )
         tone = GREEN if status == "success" else RED if status in {"failure", "timed_out"} else GOLD
         p.text(x, y + 25, label, 19, tone, True, width)
         if pr.get("attempt"):
@@ -355,12 +358,15 @@ def render(model):
             "right",
         )
         if pr:
+            state = pr["state"]
+            if state == "open" and isinstance(pr.get("draft"), bool):
+                state = "draft" if pr["draft"] else "ready"
             p.text(
                 17,
                 y + 44,
-                f"#{pr['number']}   ·   {pr['head'][:7]}   ·   {pr['state']}",
+                f"#{pr['number']}   ·   {pr['head'][:7]}   ·   {state}",
                 13.5,
-                LILAC,
+                BLUE if state == "ready" else LILAC,
                 True,
                 205,
             )

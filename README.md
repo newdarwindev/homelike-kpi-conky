@@ -7,6 +7,20 @@ workloads, processes, host vitals and storage. The bottom strip compares
 engineering KPIs for `newdarwindev/runspindle` and `newdarwindev/meeting-camera-lab`.
 XRDP sessions show the right column only.
 
+**Ready** counts open PRs marked ready for review on GitHub. **Drafts**
+shows the count and up to four recent PR numbers per repository. A `+N`
+counts older drafts. The header totals cover the same 30 repositories.
+**GitHub checks** shows the latest commit's check rollup for each open PR,
+including drafts. A green check can come from a measurement alone. It says
+nothing about local tests, component pins or scenario verification.
+
+The five-minute PR inventory includes GitHub's draft flag on every page.
+Rendering uses the local snapshot with no extra API requests. Repository
+and PR ages are separate. A `?` marks stale or incomplete data, including
+a PR count that changed between refreshes. **No checks** means GitHub
+returned no check rollup. Drafts also have explicit labels in Actions
+alerts and the latest PR strip.
+
 The strip follows the newest PR by creation time in each project. It matches
 the head, workflow type, run ID, attempt and result against receipts from
 successful, repository-owned report runs on the default branch. A PR

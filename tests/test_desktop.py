@@ -1,10 +1,12 @@
 """Offline checks for freshness, job identity, bounded layouts and missing data."""
 
+import io
 import json
 import sys
 import tempfile
 import time
 import unittest
+from contextlib import redirect_stdout
 from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
@@ -64,6 +66,75 @@ def snapshot(now=10000):
 
 
 class DesktopBehavior(unittest.TestCase):
+    def test_ready_drafts_and_github_checks_are_independent(self):
+        s = snapshot()
+        s["repos"] = [dict(repository("root"), pullRequests={"totalCount": 4}), repository("empty")]
+        s["coverage"] = {name: dict(ok=True, checked=10000) for name in ("root", "empty")}
+        s["pr_checks"] = {
+            f"root#{number}": dict(ok=True, checked=10000, draft=draft, state=state)
+            for number, draft, state in [
+                (1, False, "FAILURE"),
+                (3, True, "SUCCESS"),
+                (2, True, None),
+                (4, False, "EXPECTED"),
+            ]
+        }
+        pulls, ready, drafts = desktop.repos.pr_summaries(s, 10000)
+        self.assertEqual((ready, drafts), (2, 2))
+        self.assertEqual(pulls["root"].numbers, "#2 #3")
+        self.assertEqual(pulls["root"].checks, "1 failed · 1 pending · 1 missing · 1 ok")
+        self.assertEqual((pulls["empty"].ready, pulls["empty"].drafts), (0, 0))
+        view = desktop.repos.render(s, 10000).stream()
+        output = io.StringIO()
+        with redirect_stdout(output):
+            desktop.repos.display(s, [], 10000)
+        for label in ("READY", "DRAFTS", "GITHUB CHECKS", "#2 #3", "1 failed"):
+            self.assertIn(label, view)
+            self.assertIn(label, output.getvalue())
+        self.assertIn("root#2 (draft): PR checks missing", str(health.lines(s, 10000)))
+        s["pr_checks"]["root#3"].update(state="ERROR")
+        self.assertIn(("root#3 (draft): PR checks error · ?", "error"), health.lines(s, 10000))
+        s["pr_checks"]["root#2"]["draft"] = False
+        self.assertEqual(desktop.repos.pr_summaries(s, 10000)[1:], (3, 1))
+
+    def test_draft_overflow_and_outside_repos_keep_totals_scoped(self):
+        s = snapshot()
+        s["repos"] = [dict(repository("app"), pullRequests={"totalCount": 6})]
+        s["pr_checks"] = {
+            key: dict(ok=True, checked=9900, draft=True, state=None)
+            for key in ["app#10", "app#11", "app#9", "app#8", "app#7", "app#6", "other#12"]
+        }
+        s["pr_inventory_checked"] = 9900
+        pulls, ready, drafts = desktop.repos.pr_summaries(s, 10000)
+        self.assertEqual((ready, drafts), (0, 6))
+        self.assertEqual(pulls["app"].numbers, "#8 #9 #10 #11 +2")
+        self.assertEqual(pulls["app"].checks, "No checks")
+        self.assertIn("Repos 0s   ·   PRs 1m", desktop.repos.render(s, 10000).stream())
+
+    def test_incomplete_or_old_pr_inventory_never_infers_ready(self):
+        s = snapshot()
+        s["repos"] = [dict(repository("root"), pullRequests={"totalCount": 1})]
+        pr = dict(ok=True, checked=10000, draft=True, state="SUCCESS")
+        s["pr_checks"] = {"root#42": pr}
+        for change in [
+            dict(pr_inventory_ok=False),
+            dict(pr_inventory_checked=9339),
+            dict(published=9969),
+            dict(discovery_ok=False),
+            dict(discovered=9834),
+            dict(pr_checks={}),
+            *(
+                dict(pr_checks={"root#42": {**pr, **p}})
+                for p in [dict(checked=9339), dict(ok=False), dict(draft=None), dict(draft="false")]
+            ),
+        ]:
+            with self.subTest(change=change):
+                pulls, ready, drafts = desktop.repos.pr_summaries({**s, **change}, 10000)
+                self.assertEqual((ready, drafts), ("?", "?"))
+                self.assertEqual(
+                    (pulls["root"].ready, pulls["root"].drafts, pulls["root"].numbers), ("?", "?", "")
+                )
+
     def test_healthy_stale_missing_and_backoff(self):
         s = snapshot()
         self.assertEqual(health.lines(s, 10000), [])
@@ -257,6 +328,7 @@ class DataCollection(unittest.IsolatedAsyncioTestCase):
         def pr(n, head):
             return dict(
                 number=n,
+                isDraft=n == 2,
                 updatedAt="2026-01-01T00:00:00Z",
                 headRefName="fix",
                 headRefOid=head,
@@ -277,6 +349,11 @@ class DataCollection(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(set(c.state["pr_checks"]), {"lib#1", "lib#2"})
         self.assertTrue(c.state["pr_checks"]["lib#1"]["ok"])
         self.assertFalse(c.state["pr_checks"]["lib#2"]["ok"])
+        self.assertIs(c.state["pr_checks"]["lib#1"]["draft"], False)
+        self.assertIs(c.state["pr_checks"]["lib#2"]["draft"], True)
+        self.assertEqual(c.client.request.await_count, 3)
+        for call in c.client.request.call_args_list:
+            self.assertIn("isDraft", call.args[3])
         self.assertIn("after=next", c.client.request.call_args_list[1].args)
 
     async def test_incomplete_fetch_preserves_last_complete_set(self):
@@ -341,6 +418,7 @@ class ReceiptCollection(unittest.IsolatedAsyncioTestCase):
         head = "b" * 40
         pull = dict(
             number=111,
+            draft=False,
             head={"sha": head},
             base={"sha": "c" * 40, "repo": {"default_branch": "main"}},
             merged_at="2026-11-02T11:00:00Z",
@@ -395,6 +473,7 @@ class ReceiptCollection(unittest.IsolatedAsyncioTestCase):
             patch.object(kpi, "fixture_rows", return_value=[]),
         ):
             data = await kpi.collect(client, name, {}, current_only=True)
+            self.assertIs(data["pr"]["draft"], False)
             self.assertTrue(data["backfilling"])
             self.assertEqual(kpi_render.select_attempt(data)["run_id"], 51)
             client.archive.assert_awaited_once_with(repo, item, "attempt.json")
@@ -432,6 +511,21 @@ class ReceiptCollection(unittest.IsolatedAsyncioTestCase):
 
 
 class ReceiptSelection(unittest.TestCase):
+    def test_latest_pr_distinguishes_draft_ready_and_merged(self):
+        for state, draft, expected in [
+            ("open", True, "draft"),
+            ("open", False, "ready"),
+            ("open", None, "open"),
+            ("closed", True, "closed"),
+            ("merged", False, "merged"),
+        ]:
+            with self.subTest(expected=expected), patch.object(kpi_render, "publish") as publish:
+                pr = dict(number=10, head="123456789", draft=draft, state=state)
+                kpi_render.render({"runspindle": {"pr": pr}})
+                stream = publish.call_args.args[1]
+                self.assertIn(f"#10   ·   1234567   ·   {expected}", stream)
+                self.assertEqual("No matching run" in stream, expected == "draft")
+
     def test_attempt_identity_and_pr_fallback(self):
         pr = dict(number=3, head="abc", run=12, attempt=2, result="success", ci="completed", measurement=True)
         row = dict(

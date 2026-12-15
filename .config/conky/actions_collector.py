@@ -31,7 +31,7 @@ QUERY = """query($owner:String!) { repositoryOwner(login:$owner) {
 # Fetch open PRs with the repository inventory, including the rollup for
 # the exact head. This bypasses the search index and its result limit.
 PULLS = """pageInfo { hasNextPage endCursor }
-  nodes { number updatedAt headRefName headRefOid commits(last:1) {
+  nodes { number isDraft updatedAt headRefName headRefOid commits(last:1) {
     nodes { commit { oid statusCheckRollup { state } } }
   } }"""
 HEALTH_QUERY = (
@@ -377,6 +377,7 @@ class Collector:
                         checks[f"{name}#{pr['number']}"] = {
                             "checked": checked,
                             "ok": bool(commit) and commit["oid"] == pr["headRefOid"],
+                            "draft": pr.get("isDraft"),
                             "branch": pr["headRefName"],
                             "head": pr["headRefOid"],
                             "state": rollup["state"] if rollup else None,

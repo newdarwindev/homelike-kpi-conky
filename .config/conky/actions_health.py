@@ -141,6 +141,8 @@ def lines(snapshot, now):
         if not pr.get("ok") or now - pr.get("checked", 0) > 660:
             issues.append((f"{key}: PR checks unverified", "warning"))
             continue
+        if pr.get("draft") is True:
+            key += " (draft)"
         state = pr.get("state")
         if state in {"FAILURE", "ERROR"}:
             issues.append((f"{key}: PR checks {state.lower()} · {pr.get('branch', '?')}", "error"))

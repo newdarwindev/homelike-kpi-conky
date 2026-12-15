@@ -307,7 +307,11 @@ async def collect(client, name, old, *, current_only=False):
     pr = pulls[0]
     head, number = pr["head"]["sha"], pr["number"]
     short = dict(
-        number=number, head=head, base=pr["base"]["sha"], state="merged" if pr["merged_at"] else pr["state"]
+        number=number,
+        head=head,
+        base=pr["base"]["sha"],
+        state="merged" if pr["merged_at"] else pr["state"],
+        draft=pr.get("draft"),
     )
     default = pr["base"]["repo"]["default_branch"]
     publishers, current = await asyncio.gather(

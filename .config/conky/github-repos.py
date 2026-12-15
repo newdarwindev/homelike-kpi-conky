@@ -3,7 +3,7 @@
 import sqlite3
 import time
 import unicodedata
-from collections import Counter, defaultdict
+from collections import Counter, defaultdict, namedtuple
 from datetime import datetime
 
 from panel import ALT, BG, BLUE, BODY, DIM, GOLD, GREEN, INK, LILAC, MUTED, SURFACE, TONES, TRACK, Panel
@@ -11,8 +11,56 @@ from conky_style import ICONS, STYLED, badge, literal, tint
 from live_actions import age, merged, occupied, read_snapshot, step_label, terminal_slots, timing
 
 
-REPOSITORY_COLUMNS = (40, 13, 4, 6, 11, 8, 12, 60)
+REPOSITORY_COLUMNS = (40, 13, 4, 5, 24, 21, 6, 11, 8, 12, 60)
 JOB_COLUMNS = (36, 22, 18, 3, 16, 36, 24)
+Pulls = namedtuple("Pulls", "ready drafts numbers checks tone")
+
+
+def pr_summaries(snapshot, now):
+    """Join the five-minute PR inventory to the faster repository counts."""
+    by_repo = defaultdict(list)
+    fresh = (
+        snapshot.get("pr_inventory_ok")
+        and now - snapshot.get("pr_inventory_checked", 0) <= 660
+        and snapshot.get("discovery_ok")
+        and now - snapshot.get("discovered", 0) <= 165
+        and now - snapshot.get("published", 0) <= 30
+    )
+    if fresh:
+        for key, pr in snapshot.get("pr_checks", {}).items():
+            name, number = key.rsplit("#", 1)
+            by_repo[name].append((int(number), pr))
+
+    result = {}
+    for repo in snapshot.get("repos", []):
+        name = repo["name"]
+        count = repo["pullRequests"]["totalCount"]
+        rows = by_repo[name]
+        if len(rows) != count or any(
+            not pr.get("ok") or now - pr.get("checked", 0) > 660 or not isinstance(pr.get("draft"), bool)
+            for _, pr in rows
+        ):
+            result[name] = Pulls("?", "?", "", "?", "warning")
+            continue
+        drafts = sorted(n for n, pr in rows if pr["draft"])
+        numbers = " ".join(f"#{n}" for n in drafts[-4:])
+        if len(drafts) > 4:
+            numbers += f" +{len(drafts) - 4}"
+        states = Counter(pr.get("state") for _, pr in rows)
+        failed = states["ERROR"] + states["FAILURE"]
+        waiting = states["PENDING"] + states["EXPECTED"]
+        missing = states[None]
+        parts = [(failed, "failed"), (waiting, "pending"), (missing, "missing"), (states["SUCCESS"], "ok")]
+        checks = " · ".join(f"{n} {label}" for n, label in parts if n)
+        tone = "error" if failed else "warning" if waiting else "muted" if missing else "good"
+        if missing and missing == count:
+            checks = "No checks"
+        if sum(n for n, _ in parts) != count:
+            checks, tone = "?", "warning"
+        result[name] = Pulls(count - len(drafts), len(drafts), numbers, checks, tone)
+    if not fresh or any(p.ready == "?" for p in result.values()):
+        return result, "?", "?"
+    return result, sum(p.ready for p in result.values()), sum(p.drafts for p in result.values())
 
 
 def character_width(char):
@@ -45,7 +93,7 @@ def cell(value, width, tone=None, right=False):
 
 def repository_row(fields, tones):
     return "  ".join(
-        cell(value, width, tone, right=index in (2, 3))
+        cell(value, width, tone, right=index in (2, 3, 6))
         for index, (value, width, tone) in enumerate(zip(fields, REPOSITORY_COLUMNS, tones))
     ).rstrip()
 
@@ -171,10 +219,12 @@ def display(snapshot=None, slots=None, now=None):
         except (OSError, sqlite3.Error):
             slots = snapshot.get("slots", [])
     jobs, groups, outside, unknown = grouped(snapshot, slots, now)
+    pulls, ready, drafts = pr_summaries(snapshot, now)
     coverage = snapshot.get("coverage", {})
     checked = sum(r["name"] not in unknown for r in repos)
     incomplete = bool(
         unknown
+        or ready == "?"
         or not snapshot.get("discovery_ok")
         or not snapshot.get("slots_ok")
         or now - snapshot.get("discovered", 0) > 165
@@ -190,13 +240,30 @@ def display(snapshot=None, slots=None, now=None):
     print(badge(summary + (" · ? unknown" if incomplete else ""), "warning" if incomplete else "good"))
     print(
         repository_row(
-            ("REPOSITORY", "LAST PUSH", "PRS", "ISSUES", "BRANCH", "COMMIT", "COMMIT TIME", "SUBJECT"),
+            (
+                "REPOSITORY",
+                "LAST PUSH",
+                "PRS",
+                "READY",
+                "DRAFTS",
+                "GITHUB CHECKS",
+                "ISSUES",
+                "BRANCH",
+                "COMMIT",
+                "COMMIT TIME",
+                "SUBJECT",
+            ),
             ("accent",) * len(REPOSITORY_COLUMNS),
         )
     )
     total_prs = sum(repo["pullRequests"]["totalCount"] for repo in repos)
     total_issues = sum(repo["issues"]["totalCount"] for repo in repos)
-    print(repository_row(("TOTAL", "", total_prs, total_issues), ("accent", None, "warning", "info")))
+    print(
+        repository_row(
+            ("TOTAL", "", total_prs, ready, drafts, "", total_issues),
+            ("accent", None, "warning", "info", "accent", None, "info"),
+        )
+    )
     counters = workflow_counters(snapshot, slots)
     columns = (
         JOB_COLUMNS[0],
@@ -217,14 +284,27 @@ def display(snapshot=None, slots=None, now=None):
         pushed = repo.get("pushedAt")
         push_date = datetime.fromisoformat(pushed).astimezone().strftime("%m-%d %H:%M") if pushed else "—"
         prs = repo["pullRequests"]["totalCount"]
+        pr = pulls[name]
         issues = repo["issues"]["totalCount"]
         print(
             repository_row(
-                (label, push_date, prs, issues, *commit_fields(repo["defaultBranchRef"])),
+                (
+                    label,
+                    push_date,
+                    prs,
+                    pr.ready,
+                    f"{pr.drafts}  {pr.numbers}",
+                    pr.checks,
+                    issues,
+                    *commit_fields(repo["defaultBranchRef"]),
+                ),
                 (
                     "warning" if name in unknown else "accent" if groups.get(name) else None,
                     "muted",
                     "warning" if prs else "muted",
+                    "info" if pr.ready else "muted",
+                    "accent" if pr.drafts else "muted",
+                    pr.tone,
                     "info" if issues else "muted",
                     "muted",
                     "accent",
@@ -281,7 +361,8 @@ def render(snapshot, now):
         or now - discovered > 165
         or now - snapshot.get("published", 0) > 30
     )
-    incomplete = stale or unknown or not snapshot.get("slots_ok")
+    pulls, ready, drafts = pr_summaries(snapshot, now)
+    incomplete = stale or unknown or not snapshot.get("slots_ok") or ready == "?"
     # A branching line marks the panel. All status counts have text labels.
     p.line(26, 26, 26, 49, BLUE, 2)
     p.line(26, 42, 43, 33, BLUE, 2)
@@ -294,6 +375,8 @@ def render(snapshot, now):
     )
     totals = (
         ("OPEN PRs", sum(r["pullRequests"]["totalCount"] for r in repos), GOLD),
+        ("READY", ready, BLUE),
+        ("DRAFTS", drafts, LILAC),
         ("ISSUES", sum(r["issues"]["totalCount"] for r in repos), BLUE),
         ("ACTIVE JOBS", len(jobs), INK),
         ("RUNNING", counts["in_progress"], GREEN),
@@ -302,29 +385,33 @@ def render(snapshot, now):
         ("ACTIONS", f"{checked}/{len(repos)}", GOLD if incomplete else GREEN),
     )
     for i, (label, value, tone) in enumerate(totals):
-        x = 342 + i * 118
-        if i in (0, 2, 6):
-            p.rect(x - 20, 16, 1, 38, TRACK)
+        x = 342 + i * 91
+        if i in (0, 4, 8):
+            p.rect(x - 16, 16, 1, 38, TRACK)
         p.text(x, 28, label, 11, MUTED, True)
-        p.text(x, 54, value, 22, tone if value else MUTED, True, 95)
+        p.text(x, 54, value, 22, tone if value else MUTED, True, 80)
     health = "Stale" if stale else "Partial" if incomplete else "Up to date"
     if len(pages) > 1:
         health += f"   ·   {page + 1}/{len(pages)}"
     p.text(1355, 30, health, 14, GOLD if incomplete else GREEN, True, 175, "right")
-    stamp = f"Checked {age(discovered, now)} ago" if discovered else "Awaiting GitHub"
+    stamp = "Awaiting GitHub"
+    if discovered:
+        pr_checked = snapshot.get("pr_inventory_checked")
+        pr_age = age(pr_checked, now) if pr_checked and snapshot.get("pr_inventory_ok") else "?"
+        stamp = f"Repos {age(discovered, now)}   ·   PRs {pr_age}"
     p.text(1355, 52, stamp, 13, MUTED, False, 175, "right")
 
     has_jobs = any(j for _, _, j in rows)
     y0 = 115 if has_jobs else 98
     p.rect(0, 68, 1376, y0 - 68, SURFACE)
-    repo_columns = (46, 349, 478, 541, 576, 680, 770, 892)
-    for i, (x, title) in enumerate(
-        zip(
-            repo_columns,
-            ("REPOSITORY", "LAST PUSH", "PRs", "ISSUES", "BRANCH", "COMMIT", "COMMITTED", "SUBJECT"),
-        )
+    p.text(339, 87, "GITHUB CHECKS", 11.5, MUTED, True, 0, "right")
+    for x, title in zip(
+        (46, 349, 818, 899, 980, 1087),
+        ("REPOSITORY", "LAST PUSH", "BRANCH", "COMMIT", "COMMITTED", "SUBJECT"),
     ):
-        p.text(x, 87, title, 11.5, MUTED, True, 0, "right" if i in (2, 3) else "left")
+        p.text(x, 87, title, 11.5, MUTED, True)
+    for x, title in ((468, "PRs"), (520, "READY"), (582, "DRAFTS"), (778, "ISSUES")):
+        p.text(x, 87, title, 11.5, MUTED, True, 0, "center")
     job_columns = (66, 349, 521, 692, 741, 899, 1187, 1365)
     if has_jobs:
         for x, title in zip(
@@ -375,23 +462,39 @@ def render(snapshot, now):
             p.rect(5, top + 2, 3, height - 4, GOLD if name in unknown else GREEN, 1)
         checked_at = snapshot.get("coverage", {}).get(name, {}).get("checked")
         label = repository_name(name, name in unknown, checked_at, now)
-        p.text(46, y, label, size, GOLD if name in unknown else GREEN if name in groups else INK, True, 293)
+        pr = pulls.get(name)
+        name_width = 293 - min(137, len(pr.checks) * 7 + 8) if pr and pr.checks else 293
+        p.text(
+            46,
+            y,
+            label,
+            size,
+            GOLD if name in unknown else GREEN if name in groups else INK,
+            True,
+            name_width,
+        )
         if not rank:
             p.text(349, y, "Extra repo", 12, MUTED)
             continue
+        if pr.checks:
+            p.text(339, y, pr.checks, 12, TONES[pr.tone], True, 129, "right")
+            p.text(520, y, pr.ready, size - 0.5, BLUE if pr.ready else DIM, True, 43, "center")
+            p.text(582, y, pr.drafts, size - 0.5, LILAC if pr.drafts else DIM, True, 43, "center")
+            if pr.numbers:
+                p.text(605, y, pr.numbers, 12, LILAC, False, 143)
         pushed = repo.get("pushedAt")
         push_date = datetime.fromisoformat(pushed).astimezone().strftime("%m-%d %H:%M") if pushed else "—"
         p.text(349, y, push_date, size - 1, BODY, False, 104, font="mono")
-        for x, field, tone in [(478, "pullRequests", GOLD), (541, "issues", BLUE)]:
+        for x, field, tone in [(478, "pullRequests", GOLD), (788, "issues", BLUE)]:
             count = repo[field]["totalCount"]
             if count:
                 p.rect(x - 28, y - 13, 35, 16, "382f26" if field == "pullRequests" else "183047", 4)
             p.text(x - 10, y, count, size - 0.5, tone if count else DIM, bool(count), 42, "center")
         branch, sha, stamp, title = commit_fields(repo.get("defaultBranchRef"))
-        p.text(576, y, branch, size - 0.5, MUTED, False, 96)
-        p.text(680, y, sha, size - 1, LILAC, False, 82, font="mono")
-        p.text(770, y, stamp, size - 1, MUTED, False, 112, font="mono")
-        p.text(892, y, title, size - 0.5, BODY, False, 466)
+        p.text(818, y, branch, size - 0.5, MUTED, False, 73)
+        p.text(899, y, sha, size - 1, LILAC, False, 73, font="mono")
+        p.text(980, y, stamp, size - 1, MUTED, False, 99, font="mono")
+        p.text(1087, y, title, size - 0.5, BODY, False, 271)
     return p
 
 
