@@ -20,6 +20,8 @@ from live_actions import (
     occupied,
     project,
     read_snapshot,
+    remember_reservations,
+    reservation_for,
     runner_workflows,
     run_key,
     terminal_slots,
@@ -329,11 +331,6 @@ class Collector:
                     raise ValueError("attempt mismatch")
                 now = time.time()
                 prior = {j["id"]: j["first_seen"] for j in run["jobs"]}
-                reservations = {
-                    job.get("id"): job
-                    for _, job in getattr(self, "state", {}).get("slots", [])
-                    if job.get("id") is not None
-                }
                 outcomes = {
                     (row.get("run_id"), row.get("run_attempt"), row.get("id")): row
                     for row in self.state.get("recent_job_outcomes", [])
@@ -356,9 +353,13 @@ class Collector:
                             )
                         }
                         outcome["repository"] = repo
-                        reservation = reservations.get(job["id"], {})
-                        outcome["reserved_at"] = reservation.get("first_seen")
-                        outcomes[(job["run_id"], job["run_attempt"], job["id"])] = outcome
+                        identity = (job["run_id"], job["run_attempt"], job["id"])
+                        reserved_at = reservation_for(self.state, repo, job)
+                        if reserved_at is None:
+                            reserved_at = outcomes.get(identity, {}).get("reserved_at")
+                        if reserved_at is not None:
+                            outcome["reserved_at"] = reserved_at
+                        outcomes[identity] = outcome
                 recent = sorted(
                     outcomes.values(),
                     key=lambda row: row.get("completed_at") or "",
@@ -643,6 +644,7 @@ class Collector:
                 health.result()
             try:
                 slots = await asyncio.to_thread(occupied)
+                remember_reservations(self.state, slots)
                 self.local = {run_key(r, j) for r, j in slots}
                 terminals = await asyncio.to_thread(terminal_slots, self.runs.copy()) if self.runs else []
                 if (

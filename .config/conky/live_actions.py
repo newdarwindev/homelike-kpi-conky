@@ -156,6 +156,35 @@ def run_key(repo, job):
     return f"{repo}/{job['run_id']}/{job['run_attempt']}"
 
 
+def reservation_key(repo, job):
+    return f"{repo}/{job.get('run_id')}/{job.get('run_attempt')}/{job.get('id')}"
+
+
+def remember_reservations(state, slots, *, limit=1000):
+    """Retain reservation timestamps after a VM slot is released."""
+    history = state.setdefault("reservation_history", {})
+    for repo, job in slots:
+        if job.get("first_seen") is not None and all(
+            job.get(key) is not None for key in ("id", "run_id", "run_attempt")
+        ):
+            key = reservation_key(repo, job)
+            history.pop(key, None)
+            history[key] = job["first_seen"]
+    if len(history) > limit:
+        state["reservation_history"] = dict(list(history.items())[-limit:])
+
+
+def reservation_for(state, repo, job):
+    """Find the original reservation time in live slots or recent history."""
+    for slot_repo, slot_job in state.get("slots", []):
+        if slot_repo == repo and reservation_key(slot_repo, slot_job) == reservation_key(
+            repo, job
+        ):
+            if slot_job.get("first_seen") is not None:
+                return slot_job["first_seen"]
+    return state.get("reservation_history", {}).get(reservation_key(repo, job))
+
+
 def project(job):
     row = {key: job.get(key) for key in FIELDS}
     step = next((s for s in job.get("steps") or [] if s.get("status") == "in_progress"), {})
