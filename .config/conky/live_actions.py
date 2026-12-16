@@ -261,7 +261,21 @@ def queue_summary(snapshot, now, *, capacity=None):
     from collections import Counter
 
     jobs = merged(snapshot, snapshot.get("slots", []))
-    classes = Counter(queue_class(repo, job, snapshot.get("config", {}), now) for repo, job in jobs)
+    classified = []
+    for repo, job in jobs:
+        kind = queue_class(repo, job, snapshot.get("config", {}), now)
+        stamp = timestamp(job.get("created_at") or job.get("first_seen"))
+        classified.append(
+            {
+                "repository": repo,
+                "workflow": job.get("workflow_name") or "workflow",
+                "job": job.get("name") or "job",
+                "class": kind,
+                "wait_seconds": int(max(0, now - stamp)) if stamp else None,
+                "labels": job.get("labels") or [],
+            }
+        )
+    classes = Counter(row["class"] for row in classified)
     waiting = [
         (repo, job)
         for repo, job in jobs
@@ -326,6 +340,7 @@ def queue_summary(snapshot, now, *, capacity=None):
     )
     return {
         "counts": dict(classes),
+        "jobs": classified,
         "actual_github_concurrency": classes["running"],
         "queue_latency_median_seconds": int(median(queue_latency)) if queue_latency else None,
         "vm_startup_median_seconds": int(median(vm_startup)) if vm_startup else None,
