@@ -295,6 +295,30 @@ class DataCollection(unittest.IsolatedAsyncioTestCase):
         c.client = Mock()
         return c
 
+    async def test_active_job_snapshot_preserves_workflow_and_runner_labels(self):
+        run = {
+            "id": 42,
+            "workflow_id": 417,
+            "run_attempt": 2,
+            "name": "validation",
+            "status": "queued",
+            "head_branch": "ci/strix-pr-1",
+        }
+        info = collector.run_info(run)
+        self.assertEqual(info["workflow_id"], 417)
+        job = collector.project(
+            {
+                "id": 7,
+                "run_id": 42,
+                "run_attempt": 2,
+                "workflow_id": 417,
+                "status": "queued",
+                "labels": ["runspindle-strix-direct-42-2-quality"],
+            }
+        )
+        self.assertEqual(job["workflow_id"], 417)
+        self.assertEqual(job["labels"], ["runspindle-strix-direct-42-2-quality"])
+
     async def test_brief_gateway_error_retries_once_and_counts_both_reads(self):
         client = collector.Client(0, {})
         gateway = Mock(returncode=1, communicate=AsyncMock(return_value=(b"HTTP/2.0 502\n\n", b"")))

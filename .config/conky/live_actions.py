@@ -7,6 +7,7 @@ from collections import Counter, defaultdict, namedtuple
 from contextlib import closing
 from datetime import datetime
 from pathlib import Path
+from statistics import median
 
 FLEET_CONFIG = Path("/opt/runspindle-fleet/fleet/config.json")
 FLEET_DB = Path.home() / ".local/state/runspindle-fleet/fleet.sqlite"
@@ -14,6 +15,7 @@ SNAPSHOT = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) /
 ACTIVE = {"in_progress", "queued", "pending", "waiting", "requested"}
 FIELDS = (
     "id",
+    "workflow_id",
     "name",
     "run_id",
     "run_attempt",
@@ -25,6 +27,7 @@ FIELDS = (
     "started_at",
     "created_at",
     "conclusion",
+    "labels",
 )
 
 
@@ -218,6 +221,120 @@ def timing(job, config, now):
         f"checked {age(checked, now)} ago" if checked else "unverified"
     )
     return duration, late, freshness, stale
+
+
+BLOCKED_WORKFLOWS = {
+    ("runspindle", "system-test", "acceptance-blocked"),
+    ("runspindle-core", "orchestration-test", "acceptance-blocked"),
+}
+
+
+def queue_class(repo, job, config, now):
+    """Classify an active job without treating acceptance gates as runnable."""
+    status = job.get("status")
+    if status == "in_progress":
+        return "running"
+    if status != "queued":
+        return "blocked"
+    if (repo, job.get("workflow_name"), job.get("name")) in BLOCKED_WORKFLOWS:
+        return "blocked"
+    stamp = timestamp(job.get("created_at") or job.get("first_seen"))
+    if stamp and now - stamp >= config.get("queue_timeout_seconds", 1800):
+        return "stale"
+    labels = job.get("labels") or []
+    if any(
+        isinstance(label, str)
+        and label.startswith(
+            f"runspindle-strix-direct-{job.get('run_id')}-{job.get('run_attempt')}-"
+        )
+        and len(label) > len(f"runspindle-strix-direct-{job.get('run_id')}-{job.get('run_attempt')}-")
+        and job.get("workflow_id")
+        and job.get("run_attempt")
+        for label in labels
+    ):
+        return "runnable"
+    return "unmatched"
+
+
+def queue_summary(snapshot, now, *, capacity=None):
+    """Summarize observable job classes and estimate spare Strix slots."""
+    from collections import Counter
+
+    jobs = merged(snapshot, snapshot.get("slots", []))
+    classes = Counter(queue_class(repo, job, snapshot.get("config", {}), now) for repo, job in jobs)
+    waiting = [
+        (repo, job)
+        for repo, job in jobs
+        if queue_class(repo, job, snapshot.get("config", {}), now) == "runnable"
+    ]
+    try:
+        if capacity is None:
+            fleet = json.loads(FLEET_CONFIG.read_text())
+            capacity = int(fleet["hosts"]["strix"]["capacity"])
+            # Profile markers are root owned regular files with no group/world
+            # write access; mirror the runner panel's validation before using.
+            import stat
+
+            active_profiles = []
+            for filename, enabled in (
+                ("enable-light-slot", 3),
+                ("enable-third-ordinary-slot", 3),
+                ("enable-four-mixed-slots", 4),
+            ):
+                flag = Path("/etc/runspindle-fleet") / filename
+                try:
+                    mode = flag.lstat()
+                except FileNotFoundError:
+                    continue
+                if not stat.S_ISREG(mode.st_mode) or mode.st_uid != 0 or mode.st_mode & 0o022:
+                    raise ValueError("unsafe slot profile flag")
+                active_profiles.append(enabled)
+            if len(active_profiles) > 1:
+                raise ValueError("conflicting slot profiles")
+            if active_profiles:
+                capacity = active_profiles[0]
+        occupied_count = len(snapshot.get("slots", []))
+        idle = max(0, capacity - occupied_count)
+    except (OSError, ValueError, KeyError, TypeError):
+        idle = None
+    oldest_wait = max(
+        (now - timestamp(job.get("created_at") or job.get("first_seen")) for _, job in waiting if job.get("created_at") or job.get("first_seen")),
+        default=0,
+    )
+    outcomes = snapshot.get("recent_job_outcomes", [])
+    queue_latency = [
+        timestamp(job["started_at"]) - timestamp(job["created_at"])
+        for job in outcomes
+        if job.get("started_at") and job.get("created_at")
+        and 0 <= now - timestamp(job.get("completed_at") or job["started_at"]) <= 3600
+    ]
+    vm_startup = [
+        timestamp(job["started_at"]) - timestamp(job["reserved_at"])
+        for job in outcomes
+        if job.get("started_at") and job.get("reserved_at")
+        and 0 <= now - timestamp(job.get("completed_at") or job["started_at"]) <= 3600
+    ]
+    outcomes = [
+        job
+        for job in outcomes
+        if job.get("completed_at") and 0 <= now - timestamp(job["completed_at"]) <= 3600
+    ]
+    failures = Counter(
+        job.get("conclusion") or "unknown"
+        for job in outcomes
+        if job.get("conclusion") not in ("success", "skipped", "neutral")
+    )
+    return {
+        "counts": dict(classes),
+        "actual_github_concurrency": classes["running"],
+        "queue_latency_median_seconds": int(median(queue_latency)) if queue_latency else None,
+        "vm_startup_median_seconds": int(median(vm_startup)) if vm_startup else None,
+        "jobs_completed_last_hour": len(outcomes),
+        "failure_reasons_last_hour": dict(failures),
+        "idle_slots": idle,
+        "eligible_wait_seconds": int(oldest_wait),
+        "sustained_idle": bool(waiting and idle and oldest_wait >= 180),
+    }
 
 
 def step_label(job, now, width):
