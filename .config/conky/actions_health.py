@@ -49,6 +49,26 @@ def lines(snapshot, now):
         ]
         tone = "error" if counts.get("stale") or counts.get("unmatched") else "warning"
         issues.append(("Queue · " + " · ".join(parts), tone))
+        attention = [
+            job
+            for job in queue["jobs"]
+            if job["class"] in {"blocked", "stale", "unmatched"}
+        ]
+        attention.sort(key=lambda job: job["wait_seconds"] or 0, reverse=True)
+        for job in attention[:6]:
+            labels = ",".join(job["labels"][:4]) or "no runner labels"
+            waiting = (
+                f" · {job['wait_seconds'] // 60}m"
+                if job["wait_seconds"] is not None
+                else ""
+            )
+            issues.append(
+                (
+                    f"{job['class']}: {job['repository']}/{job['workflow']}/{job['job']}"
+                    f"{waiting} · {labels}",
+                    "error" if job["class"] in {"stale", "unmatched"} else "warning",
+                )
+            )
     if counts or snapshot.get("recent_job_outcomes"):
         metrics = [f"GitHub concurrency {queue['actual_github_concurrency']}"]
         if queue["queue_latency_median_seconds"] is not None:

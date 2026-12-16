@@ -82,6 +82,8 @@ class WidgetBehaviorTests(unittest.TestCase):
         self.assertTrue(summary["sustained_idle"])
         self.assertEqual(summary["idle_slots"], 4)
         self.assertEqual(summary["actual_github_concurrency"], 0)
+        self.assertEqual(summary["jobs"][0]["class"], "runnable")
+        self.assertEqual(summary["jobs"][0]["repository"], "runspindle")
         with patch.object(actions_health, "queue_summary", return_value=summary):
             self.assertTrue(any("idle Strix slot" in message for message, _ in actions_health.lines(snapshot, now)))
         occupied = dict(
