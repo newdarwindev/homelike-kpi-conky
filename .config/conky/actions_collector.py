@@ -308,6 +308,8 @@ class Collector:
                 del self.client.cache[key]
 
     async def poll(self, repo, run):
+        if not hasattr(self, "state"):
+            self.state = {}
         rid, attempt = run["run_id"], run["run_attempt"]
         endpoint = f"repos/{self.owner}/{repo}/actions/runs/{rid}/attempts/{attempt}/jobs"
         while True:
@@ -320,7 +322,7 @@ class Collector:
                 prior = {j["id"]: j["first_seen"] for j in run["jobs"]}
                 reservations = {
                     job.get("id"): job
-                    for _, job in self.state.get("slots", [])
+                    for _, job in getattr(self, "state", {}).get("slots", [])
                     if job.get("id") is not None
                 }
                 outcomes = {
