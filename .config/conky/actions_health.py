@@ -7,7 +7,7 @@ import json
 import subprocess
 
 from conky_style import badge
-from live_actions import FLEET_CONFIG, merged, read_snapshot, timestamp
+from live_actions import FLEET_CONFIG, merged, queue_summary, read_snapshot, timestamp
 
 
 BAD = {"failure", "timed_out", "action_required", "startup_failure"}
@@ -39,6 +39,38 @@ def lines(snapshot, now):
         issues.append(("Open PR checks inventory unavailable", "warning"))
     if now < snapshot.get("backoff_until", 0):
         issues.append(("GitHub API rate limited", "warning"))
+    queue = queue_summary(snapshot, now)
+    counts = queue["counts"]
+    if counts:
+        parts = [
+            f"{counts.get(kind, 0)} {kind}"
+            for kind in ("runnable", "blocked", "stale", "unmatched", "running")
+            if counts.get(kind, 0)
+        ]
+        tone = "error" if counts.get("stale") or counts.get("unmatched") else "warning"
+        issues.append(("Queue · " + " · ".join(parts), tone))
+    if counts or snapshot.get("recent_job_outcomes"):
+        metrics = [f"GitHub concurrency {queue['actual_github_concurrency']}"]
+        if queue["queue_latency_median_seconds"] is not None:
+            metrics.append(f"queue median {queue['queue_latency_median_seconds']}s")
+        if queue["vm_startup_median_seconds"] is not None:
+            metrics.append(f"VM startup median {queue['vm_startup_median_seconds']}s")
+        metrics.append(f"throughput {queue['jobs_completed_last_hour']}/h")
+        if queue["failure_reasons_last_hour"]:
+            reasons = ", ".join(
+                f"{reason} {count}"
+                for reason, count in sorted(queue["failure_reasons_last_hour"].items())
+            )
+            metrics.append(f"failures {reasons}")
+        issues.append(("Fleet · " + " · ".join(metrics), "warning" if queue["failure_reasons_last_hour"] else "muted"))
+    if queue["sustained_idle"]:
+        issues.append(
+            (
+                f"{queue['idle_slots']} idle Strix slot(s) while eligible work waits "
+                f"{queue['eligible_wait_seconds']}s",
+                "error",
+            )
+        )
     for repo in snapshot.get("repos", []):
         name = repo["name"]
         check = snapshot.get("coverage", {}).get(name, {})

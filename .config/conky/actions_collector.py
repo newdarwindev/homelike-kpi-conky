@@ -233,6 +233,7 @@ def run_info(run):
         return None
     return {
         "run_id": run["id"],
+        "workflow_id": run.get("workflow_id"),
         "run_attempt": run["run_attempt"],
         "workflow_name": run["name"],
         "head_branch": run.get("head_branch"),
@@ -307,6 +308,8 @@ class Collector:
                 del self.client.cache[key]
 
     async def poll(self, repo, run):
+        if not hasattr(self, "state"):
+            self.state = {}
         rid, attempt = run["run_id"], run["run_attempt"]
         endpoint = f"repos/{self.owner}/{repo}/actions/runs/{rid}/attempts/{attempt}/jobs"
         while True:
@@ -317,12 +320,48 @@ class Collector:
                     raise ValueError("attempt mismatch")
                 now = time.time()
                 prior = {j["id"]: j["first_seen"] for j in run["jobs"]}
+                reservations = {
+                    job.get("id"): job
+                    for _, job in getattr(self, "state", {}).get("slots", [])
+                    if job.get("id") is not None
+                }
+                outcomes = {
+                    (row.get("run_id"), row.get("run_attempt"), row.get("id")): row
+                    for row in self.state.get("recent_job_outcomes", [])
+                }
+                for job in jobs:
+                    if job.get("status") == "completed" and job.get("conclusion"):
+                        outcome = {
+                            key: job.get(key)
+                            for key in (
+                                "id",
+                                "run_id",
+                                "run_attempt",
+                                "workflow_id",
+                                "workflow_name",
+                                "name",
+                                "conclusion",
+                                "created_at",
+                                "started_at",
+                                "completed_at",
+                            )
+                        }
+                        outcome["repository"] = repo
+                        reservation = reservations.get(job["id"], {})
+                        outcome["reserved_at"] = reservation.get("first_seen")
+                        outcomes[(job["run_id"], job["run_attempt"], job["id"])] = outcome
+                recent = sorted(
+                    outcomes.values(),
+                    key=lambda row: row.get("completed_at") or "",
+                )[-500:]
+                self.state["recent_job_outcomes"] = recent
                 active = []
                 for job in jobs:
                     if job["status"] in ACTIVE:
                         job = dict(job, first_seen=prior.get(job["id"], now), checked=now, pr=run.get("pr"))
                         for k in ("workflow_name", "head_branch"):
                             job[k] = job[k] or run.get(k)
+                        job["workflow_id"] = run.get("workflow_id")
                         active.append(job)
                 run.update(
                     jobs=active,
