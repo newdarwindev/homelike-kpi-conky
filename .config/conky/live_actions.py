@@ -3,6 +3,7 @@
 import json
 import os
 import sqlite3
+import stat
 from collections import Counter, defaultdict, namedtuple
 from contextlib import closing
 from datetime import datetime
@@ -11,6 +12,7 @@ from statistics import median
 
 FLEET_CONFIG = Path("/opt/runspindle-fleet/fleet/config.json")
 FLEET_DB = Path.home() / ".local/state/runspindle-fleet/fleet.sqlite"
+FLEET_ROUTES = Path.home() / ".local/state/runspindle-fleet/direct-routes-active.json"
 SNAPSHOT = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")) / "conky-actions.json"
 ACTIVE = {"in_progress", "queued", "pending", "waiting", "requested"}
 FIELDS = (
@@ -26,6 +28,7 @@ FIELDS = (
     "runner_name",
     "started_at",
     "created_at",
+    "completed_at",
     "conclusion",
     "labels",
 )
@@ -92,6 +95,45 @@ def read_snapshot():
         return value if isinstance(value, dict) else {}
     except (OSError, ValueError):
         return {}
+
+
+def runner_workflows():
+    """Read the active route inventory, failing closed when its identity is unclear."""
+    try:
+        link = FLEET_ROUTES.lstat()
+        if not stat.S_ISLNK(link.st_mode) or link.st_uid != os.getuid():
+            return None
+        path = FLEET_ROUTES.resolve(strict=True)
+        if path.parent != FLEET_ROUTES.parent.resolve():
+            return None
+        info = path.stat()
+        if (
+            not stat.S_ISREG(info.st_mode)
+            or info.st_uid != os.getuid()
+            or info.st_mode & 0o077
+            or info.st_size > 1_000_000
+        ):
+            return None
+        rows = json.loads(path.read_text())
+        if not isinstance(rows, list) or not rows:
+            return None
+        routes = set()
+        for row in rows:
+            if not isinstance(row, dict):
+                return None
+            repository = row.get("repository")
+            workflow_id = row.get("workflow_id")
+            if (
+                not isinstance(repository, str)
+                or not repository.startswith("newdarwindev/")
+                or type(workflow_id) is not int
+                or workflow_id <= 0
+            ):
+                return None
+            routes.add((repository.split("/", 1)[1], workflow_id))
+        return [list(route) for route in sorted(routes)]
+    except (OSError, ValueError, TypeError, KeyError):
+        return None
 
 
 def timestamp(value):
@@ -242,6 +284,19 @@ def queue_class(repo, job, config, now):
     if stamp and now - stamp >= config.get("queue_timeout_seconds", 1800):
         return "stale"
     labels = job.get("labels") or []
+    routes = config.get("runner_workflows") or []
+    try:
+        workflow_id = int(job.get("workflow_id"))
+    except (TypeError, ValueError):
+        workflow_id = None
+    if not any(
+        isinstance(route, (list, tuple))
+        and len(route) == 2
+        and route[0] == repo
+        and route[1] == workflow_id
+        for route in routes
+    ):
+        return "unmatched"
     if any(
         isinstance(label, str)
         and label.startswith(
@@ -269,6 +324,7 @@ def queue_summary(snapshot, now, *, capacity=None):
             {
                 "repository": repo,
                 "workflow": job.get("workflow_name") or "workflow",
+                "workflow_id": job.get("workflow_id"),
                 "job": job.get("name") or "job",
                 "class": kind,
                 "wait_seconds": int(max(0, now - stamp)) if stamp else None,

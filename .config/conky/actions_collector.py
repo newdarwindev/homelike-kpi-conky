@@ -20,6 +20,7 @@ from live_actions import (
     occupied,
     project,
     read_snapshot,
+    runner_workflows,
     run_key,
     terminal_slots,
 )
@@ -245,10 +246,18 @@ class Collector:
     def __init__(self):
         self.config = json.loads(FLEET_CONFIG.read_text())
         self.owner = self.config["owner"]
+        workflows = runner_workflows()
         self.state = read_snapshot()
+        settings = {
+            k: self.config[k] for k in ("queue_timeout_seconds", "job_timeout_seconds")
+        }
+        settings.update(
+            runner_workflows=workflows or [],
+            runner_routes_ok=workflows is not None,
+        )
         self.state.update(
             owner=self.owner,
-            config={k: self.config[k] for k in ("queue_timeout_seconds", "job_timeout_seconds")},
+            config=settings,
         )
         self.runs = self.state.setdefault("runs", {})
         self.coverage = self.state.setdefault("coverage", {})
