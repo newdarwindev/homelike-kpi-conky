@@ -68,6 +68,25 @@ def snapshot(now=10000):
 
 
 class DesktopBehavior(unittest.TestCase):
+    def test_reservation_timing_survives_slot_teardown(self):
+        job = {"id": 7, "run_id": 42, "run_attempt": 2, "first_seen": 9_900}
+        state = {"slots": [("runspindle", job)]}
+
+        live_actions.remember_reservations(state, state["slots"])
+        state["slots"] = []
+
+        self.assertEqual(live_actions.reservation_for(state, "runspindle", job), 9_900)
+
+    def test_reservation_history_isolated_by_run_attempt(self):
+        first = {"id": 7, "run_id": 42, "run_attempt": 1, "first_seen": 9_900}
+        second = {"id": 7, "run_id": 42, "run_attempt": 2, "first_seen": 9_950}
+        state = {}
+
+        live_actions.remember_reservations(state, [("runspindle", first), ("runspindle", second)])
+
+        self.assertEqual(live_actions.reservation_for(state, "runspindle", first), 9_900)
+        self.assertEqual(live_actions.reservation_for(state, "runspindle", second), 9_950)
+
     def test_project_keeps_job_completion_time_for_throughput_metrics(self):
         completed = "2026-12-16T02:39:12Z"
         row = collector.project(
