@@ -154,6 +154,42 @@ class RepositoryLayout(unittest.TestCase):
 
 
 class Collection(unittest.IsolatedAsyncioTestCase):
+    async def test_discovery_keeps_recent_runs_missing_from_filtered_pages(self):
+        c = Collector.__new__(Collector)
+        c.owner = "example"
+        c.state = {}
+        c.client = Mock()
+        recent = [
+            dict(id=1, run_attempt=1, name="recent", status="queued"),
+            dict(id=2, run_attempt=2, name="both", status="in_progress"),
+            dict(id=3, run_attempt=1, name="terminal", status="completed"),
+        ]
+        c.client.page = AsyncMock(return_value=(recent, True))
+
+        async def filtered(kind, path, field, compact):
+            if path.endswith("status=in_progress"):
+                return [compact(recent[1])]
+            if path.endswith("status=queued"):
+                return [compact(dict(id=4, run_attempt=1, name="older", status="queued"))]
+            return []
+
+        c.client.pages = AsyncMock(side_effect=filtered)
+        rows = await c.active_runs("repo")
+        self.assertCountEqual([(r["run_id"], r["run_attempt"]) for r in rows], [(1, 1), (2, 2), (4, 1)])
+        self.assertEqual(c.client.pages.await_count, 5)
+        self.assertEqual(c.state["recent_runs"]["repo"]["runs"], recent)
+
+    async def test_complete_first_page_needs_no_filtered_reads(self):
+        c = Collector.__new__(Collector)
+        c.owner = "example"
+        c.state = {}
+        c.client = Mock()
+        rows = [dict(id=1, run_attempt=2, name="recent", status="pending")]
+        c.client.page = AsyncMock(return_value=(rows, False))
+        c.client.pages = AsyncMock()
+        self.assertEqual([r["run_attempt"] for r in await c.active_runs("repo")], [2])
+        c.client.pages.assert_not_awaited()
+
     async def test_discovery_includes_approval_gates_beyond_first_page(self):
         c = Collector.__new__(Collector)
         c.owner = "example"
