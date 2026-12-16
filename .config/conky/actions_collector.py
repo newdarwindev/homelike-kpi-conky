@@ -343,16 +343,19 @@ class Collector:
             "complete": not more,
             "runs": rows,
         }
+        # The status-filtered index can omit active attempts on the recent
+        # page. Keep both sources and let the attempt's jobs confirm activity.
+        found = {run_key(repo, info): info for r in rows if (info := run_info(r))}
         if not more:
-            return [info for r in rows if (info := run_info(r))]
+            return list(found.values())
         # Older queued or approval-gated runs may sit beyond the first page.
-        found = []
         for status in sorted(ACTIVE):
             rows = await self.client.pages(
                 "discovery", f"{endpoint}?status={status}", "workflow_runs", run_info
             )
-            found.extend(rows)
-        return found
+            for info in rows:
+                found[run_key(repo, info)] = info
+        return list(found.values())
 
     async def discover_repo(self, repo):
         try:
