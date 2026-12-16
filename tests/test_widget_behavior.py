@@ -5,6 +5,7 @@ import tempfile
 import unittest
 import xml.etree.ElementTree as ET
 from pathlib import Path
+from unittest.mock import patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / ".config" / "conky"))
 
@@ -81,7 +82,8 @@ class WidgetBehaviorTests(unittest.TestCase):
         self.assertTrue(summary["sustained_idle"])
         self.assertEqual(summary["idle_slots"], 4)
         self.assertEqual(summary["actual_github_concurrency"], 0)
-        self.assertTrue(any("idle Strix slot" in message for message, _ in actions_health.lines(snapshot, now)))
+        with patch.object(actions_health, "queue_summary", return_value=summary):
+            self.assertTrue(any("idle Strix slot" in message for message, _ in actions_health.lines(snapshot, now)))
         occupied = dict(
             snapshot,
             slots=[
