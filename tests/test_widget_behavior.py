@@ -50,16 +50,42 @@ class WidgetBehaviorTests(unittest.TestCase):
     def test_queue_classes_distinguish_runnable_blocked_stale_unmatched_and_running(self):
         now = 10_000
         direct = ["runspindle-strix-direct-42-1-quality"]
+        config = {
+            "queue_timeout_seconds": 1800,
+            "runner_workflows": [["runspindle", 417698597]],
+        }
         cases = [
-            ("runspindle", {"run_id": 42, "status": "queued", "workflow_id": 417, "run_attempt": 1, "labels": direct}, "runnable"),
-            ("runspindle", {"status": "queued", "workflow_name": "system-test", "name": "acceptance-blocked", "labels": ["self-hosted"]}, "blocked"),
-            ("runspindle", {"run_id": 42, "status": "queued", "workflow_id": 417, "run_attempt": 1, "labels": direct, "created_at": now - 1801}, "stale"),
+            (
+                "runspindle",
+                {"run_id": 42, "status": "queued", "workflow_id": 417698597, "run_attempt": 1, "labels": direct},
+                "runnable",
+            ),
+            (
+                "runspindle",
+                {"status": "queued", "workflow_name": "system-test", "name": "acceptance-blocked", "labels": ["self-hosted"]},
+                "blocked",
+            ),
+            (
+                "runspindle",
+                {"run_id": 42, "status": "queued", "workflow_id": 417698597, "run_attempt": 1, "labels": direct, "created_at": now - 1801},
+                "stale",
+            ),
             ("runspindle", {"status": "queued", "labels": ["self-hosted", "linux"]}, "unmatched"),
             ("runspindle", {"status": "in_progress", "labels": direct}, "running"),
         ]
         for repo, job, expected in cases:
             with self.subTest(expected=expected):
-                self.assertEqual(live_actions.queue_class(repo, job, {"queue_timeout_seconds": 1800}, now), expected)
+                self.assertEqual(live_actions.queue_class(repo, job, config, now), expected)
+        wrong_route = {
+            "run_id": 42,
+            "status": "queued",
+            "workflow_id": 999,
+            "run_attempt": 1,
+            "labels": direct,
+        }
+        self.assertEqual(
+            live_actions.queue_class("runspindle", wrong_route, config, now), "unmatched"
+        )
 
     def test_sustained_idle_alert_requires_runnable_wait_and_spare_slot(self):
         now = 10_000
@@ -67,7 +93,7 @@ class WidgetBehaviorTests(unittest.TestCase):
             "id": 1,
             "run_id": 42,
             "run_attempt": 1,
-            "workflow_id": 417,
+            "workflow_id": 417698597,
             "status": "queued",
             "labels": ["runspindle-strix-direct-42-1-quality"],
             "created_at": now - 181,
@@ -76,7 +102,10 @@ class WidgetBehaviorTests(unittest.TestCase):
         snapshot = {
             "runs": {"runspindle/42/1": {"jobs": [waiting], "checked": now}},
             "slots": [],
-            "config": {"queue_timeout_seconds": 1800},
+            "config": {
+                "queue_timeout_seconds": 1800,
+                "runner_workflows": [["runspindle", 417698597]],
+            },
         }
         summary = live_actions.queue_summary(snapshot, now, capacity=4)
         self.assertTrue(summary["sustained_idle"])
@@ -94,6 +123,29 @@ class WidgetBehaviorTests(unittest.TestCase):
             ],
         )
         self.assertFalse(live_actions.queue_summary(occupied, now, capacity=4)["sustained_idle"])
+
+    def test_unmatched_exact_label_does_not_count_as_eligible_wait(self):
+        now = 10_000
+        job = {
+            "id": 1,
+            "run_id": 42,
+            "run_attempt": 1,
+            "workflow_id": 999,
+            "status": "queued",
+            "labels": ["runspindle-strix-direct-42-1-quality"],
+            "created_at": now - 500,
+        }
+        snapshot = {
+            "runs": {"runspindle/42/1": {"jobs": [job], "checked": now}},
+            "slots": [],
+            "config": {
+                "queue_timeout_seconds": 1800,
+                "runner_workflows": [["runspindle", 417698597]],
+            },
+        }
+        summary = live_actions.queue_summary(snapshot, now, capacity=4)
+        self.assertEqual(summary["counts"], {"unmatched": 1})
+        self.assertFalse(summary["sustained_idle"])
 
     def test_recent_outcomes_report_queue_startup_throughput_and_failure_reason(self):
         now = 10_000

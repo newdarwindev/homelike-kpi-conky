@@ -33,6 +33,8 @@ def lines(snapshot, now):
         issues.append(("Repository discovery unavailable", "warning"))
     if not snapshot.get("slots_ok"):
         issues.append(("Local runner ledger unavailable", "warning"))
+    if snapshot.get("config", {}).get("runner_routes_ok") is False:
+        issues.append(("Strix route inventory unavailable", "warning"))
     if not snapshot.get("health_inventory_ok") or now - snapshot.get("health_inventory_checked", 0) > 660:
         issues.append(("Account Actions inventory unavailable", "warning"))
     if not snapshot.get("pr_inventory_ok") or now - snapshot.get("pr_inventory_checked", 0) > 660:

@@ -19,6 +19,7 @@ import desktop_metrics as desktop
 import kpi_collector as kpi
 import kpi_render
 import kpi_svg
+import live_actions
 from panel import Panel
 
 
@@ -67,6 +68,38 @@ def snapshot(now=10000):
 
 
 class DesktopBehavior(unittest.TestCase):
+    def test_project_keeps_job_completion_time_for_throughput_metrics(self):
+        completed = "2026-12-16T02:39:12Z"
+        row = collector.project(
+            {
+                "id": 7,
+                "run_id": 42,
+                "run_attempt": 2,
+                "status": "completed",
+                "completed_at": completed,
+                "steps": [],
+            }
+        )
+        self.assertEqual(row["completed_at"], completed)
+
+    def test_route_inventory_requires_a_private_local_symlink(self):
+        with tempfile.TemporaryDirectory() as directory:
+            root = Path(directory)
+            state = root / "state"
+            state.mkdir()
+            source = state / "direct-routes.json"
+            source.write_text(
+                '[{"repository":"newdarwindev/runspindle","workflow_id":417698597}]'
+            )
+            source.chmod(0o600)
+            active = state / "direct-routes-active.json"
+            active.symlink_to(source.name)
+            with patch.object(live_actions, "FLEET_ROUTES", active):
+                self.assertEqual(live_actions.runner_workflows(), [["runspindle", 417698597]])
+            source.chmod(0o640)
+            with patch.object(live_actions, "FLEET_ROUTES", active):
+                self.assertIsNone(live_actions.runner_workflows())
+
     def test_ready_drafts_and_github_checks_are_independent(self):
         s = snapshot()
         s["repos"] = [dict(repository("root"), pullRequests={"totalCount": 4}), repository("empty")]
