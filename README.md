@@ -171,3 +171,7 @@ python3 -B .config/conky/kpi_svg.py \
 This clean-room project contains dashboard collectors, drawing code, launch
 files, tests and publication metadata. Keep runtime observations, credentials,
 logs and private desktop captures outside source control.
+
+## Strix maintenance
+
+[Preview-only CI space cleanup and its Xfce launcher](docs/strix-ci-space-cleanup.md).

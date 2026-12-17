@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="CI Space Cleanup">
+  <rect x="2" y="2" width="60" height="60" rx="13" fill="#ffcf00" stroke="#101728" stroke-width="3"/>
+  <path d="M17 19h31v19H17z" fill="#111c32"/>
+  <path d="M21 24h22m-22 5h22" stroke="#0fe5c2" stroke-width="3"/>
+  <path d="M33 30l-12 15 5 5 12-15" fill="#ed29a5" stroke="#111c32" stroke-width="2"/>
+  <path d="M20 43l10 8-6 5-13-10z" fill="#fff" stroke="#111c32" stroke-width="2"/>
+  <path d="M50 34v11m-6-5h12" stroke="#111c32" stroke-width="3" stroke-linecap="round"/>
+</svg>
