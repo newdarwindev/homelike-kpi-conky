@@ -12,6 +12,13 @@ import time
 SNAPSHOT = Path.home() / ".local/state/runspindle-fleet/queue-snapshot-v1.json"
 MAX_BYTES = 1024 * 1024
 MAX_AGE = 300
+# Exporter queue_snapshot.py schema v1: counts enumerate exactly these states.
+ROW_STATES = {
+    "runnable", "waiting_dependencies", "capacity_wait", "unmatched_route",
+    "explicit_hold", "obsolete_tail", "running", "ended_waiting_teardown",
+    "passed", "workload_failed", "unknown",
+}
+TEARDOWN_STATES = {"pending", "verified", "unknown", "not_applicable"}
 
 
 def number(value):
@@ -74,44 +81,54 @@ def summary(snapshot, now=None):
     if state == "stale" or (limit and now - observed > min(limit, MAX_AGE)):
         return unknown(f"stale ({age}s old)")
     if state != "fresh" or not limit:
+        reason = freshness.get("reason")
+        if reason == "input_sources_incomplete":
+            return unknown("unknown (incomplete sources)")
+        if reason == "slot_inventory_missing":
+            return unknown("unknown (slot inventory missing)")
         return unknown("unknown (producer unverified)")
     slots, rows, counts = (snapshot.get(key) for key in ("slots", "rows", "counts"))
     if not isinstance(slots, dict) or not isinstance(rows, list) or not isinstance(counts, dict):
         return unknown("unknown (missing queue fields)")
-    if len(rows) > 500 or not all(isinstance(row, dict) and isinstance(row.get("state"), str) for row in rows):
+    if len(rows) > 500 or any(
+        not isinstance(row, dict) or not isinstance(row.get("state"), str)
+        or row["state"] not in ROW_STATES or not isinstance(row.get("teardown"), str)
+        or row["teardown"] not in TEARDOWN_STATES
+        for row in rows
+    ):
         return unknown("unknown (invalid queue rows)")
-    states = Counter(row.get("state") for row in rows if isinstance(row.get("state"), str))
+    states = Counter(row["state"] for row in rows)
+    if counts.keys() != ROW_STATES or any(number(counts[key]) != states[key] for key in ROW_STATES):
+        return unknown("unknown (queue counts disagree with rows)")
     eligible = number(snapshot.get("runnable"))
-    configured = number(slots.get("configured"))
-    free = number(slots.get("free"))
-    active = number(slots.get("active"))
-    if configured is not None and any(n is not None and n > configured for n in (free, active)):
+    configured, free, active, quarantined = (number(slots.get(k)) for k in ("configured","free","active","quarantined"))
+    if any(n is None for n in (configured, free, active, quarantined)) or active + free + quarantined != configured:
         return unknown("unknown (inconsistent slot totals)")
-    if active is not None and free is not None and configured is not None and active + free > configured:
-        return unknown("unknown (inconsistent slot totals)")
-    if eligible is not None and eligible != states["runnable"]:
+    if eligible != states["runnable"]:
         return unknown("unknown (inconsistent eligible total)")
-    compatible_by_job = [number(row.get("compatible_free_slots")) for row in rows if row.get("state") == "runnable"]
-    compatible = None
-    if compatible_by_job and all(value is not None for value in compatible_by_job):
-        compatible = max(compatible_by_job)
-        if free is not None and compatible > free:
-            return unknown("unknown (invalid compatible capacity)")
-    # Counts are classified per row, not inferred from labels, free slots or workflow names.
+    compatible_by_job = [number(row.get("compatible_free_slots")) for row in rows if row["state"] == "runnable"]
+    if any(n is None or n <= 0 or n > free for n in compatible_by_job):
+        return unknown("unknown (invalid compatible capacity)")
+    compatible = max(compatible_by_job, default=0)
+    # Known counts are lower bounds when specific jobs remain unclassified.
+    unclassified = states["unknown"]
     hold_count = states["waiting_dependencies"] + states["explicit_hold"]
     teardown_count = sum(
-        row.get("teardown") == "pending" or row["state"] == "ended_waiting_teardown"
+        row["teardown"] == "pending" or row["state"] == "ended_waiting_teardown"
         for row in rows
     )
-    teardown_uncertain = any(
-        row["state"] == "workload_failed" and row.get("teardown") in (None, "unknown")
+    teardown_uncertain = bool(unclassified) or any(
+        row["state"] == "workload_failed" and row["teardown"] == "unknown"
         for row in rows
     )
-    show = lambda value: "?" if value is None else str(value)
-    route = show(compatible) if eligible else ("n/a" if eligible == 0 else "?")
-    tone = "warning" if eligible is None or configured is None or hold_count or teardown_count or teardown_uncertain else "info"
-    teardown_suffix = " + ?" if teardown_uncertain else ""
+
+    def show(value, partial=False):
+        return ("≥" + str(value) if value else "?") if partial else str(value)
+
+    partial = "partial" if unclassified or teardown_uncertain else "exact"
+    route = show(compatible, bool(unclassified)) if eligible or unclassified else "n/a"
+    tone = "warning" if unclassified or hold_count or teardown_count or teardown_uncertain else "info"
     return (
-        (f"Strix queue · {show(eligible)} eligible · {show(active)}/{show(configured)} active · {route} compatible max/job", tone),
-        (f"Dependency/hold {hold_count} · Teardown pending {teardown_count}{teardown_suffix} · {age}s old", tone),
+        (f"Strix queue {partial} · {show(eligible, bool(unclassified))} eligible · {active}/{configured} active · {route} max/job", tone),
+        (f"Dependency/hold {show(hold_count, bool(unclassified))} · Teardown pending {show(teardown_count, teardown_uncertain)} · {age}s old", tone),
     )

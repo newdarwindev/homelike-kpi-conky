@@ -12,8 +12,12 @@ import queue_observation
 NOW = 1_797_613_200
 
 
+def counts(rows):
+    return {state:sum(row["state"] == state for row in rows) for state in queue_observation.ROW_STATES}
+
+
 def exact():
-    return {
+    snapshot = {
         "schema_version": 1,
         "observed_at": NOW - 15,
         "generated_at": NOW - 5,
@@ -21,13 +25,14 @@ def exact():
         "slots": {"configured": 4, "active": 1, "free": 3, "quarantined": 0},
         "runnable": 2,
         "rows": [
-            {"state": "runnable", "compatible_free_slots": 1},
-            {"state": "runnable", "compatible_free_slots": 2},
+            {"state": "runnable", "compatible_free_slots": 1, "teardown":"not_applicable"},
+            {"state": "runnable", "compatible_free_slots": 2, "teardown":"not_applicable"},
             {"state": "waiting_dependencies", "teardown": "unknown"},
             {"state": "ended_waiting_teardown", "teardown": "pending"},
         ],
-        "counts": {"runnable": 2, "waiting_dependencies": 1, "ended_waiting_teardown": 1},
     }
+    snapshot["counts"] = counts(snapshot["rows"])
+    return snapshot
 
 
 class QueueObservationTests(unittest.TestCase):
@@ -35,7 +40,7 @@ class QueueObservationTests(unittest.TestCase):
         rows = queue_observation.summary(exact(), NOW)
         self.assertIn("2 eligible", rows[0][0])
         self.assertIn("1/4 active", rows[0][0])
-        self.assertIn("2 compatible max/job", rows[0][0])
+        self.assertIn("2 max/job", rows[0][0])
         self.assertIn("Dependency/hold 1", rows[1][0])
         self.assertIn("Teardown pending 1", rows[1][0])
 
@@ -51,21 +56,43 @@ class QueueObservationTests(unittest.TestCase):
 
     def test_genuine_empty_and_unknown_are_distinct(self):
         snapshot = exact()
-        snapshot.update(runnable=0, rows=[])
-        self.assertIn("0 eligible", queue_observation.summary(snapshot, NOW)[0][0])
-        self.assertIn("n/a compatible max/job", queue_observation.summary(snapshot, NOW)[0][0])
+        snapshot.update(runnable=0, rows=[], counts=counts([]))
+        self.assertIn("exact · 0 eligible", queue_observation.summary(snapshot, NOW)[0][0])
+        self.assertIn("n/a max/job", queue_observation.summary(snapshot, NOW)[0][0])
         snapshot.update(runnable=None)
-        snapshot["slots"]["configured"] = None
-        snapshot["counts"] = {}
-        rows = queue_observation.summary(snapshot, NOW)
-        self.assertIn("? eligible", rows[0][0])
-        self.assertIn("Dependency/hold 0", rows[1][0])
+        snapshot["freshness"]["state"] = "unknown"
+        self.assertIn("counts withheld", queue_observation.summary(snapshot, NOW)[0][0])
 
     def test_failed_workload_never_implies_teardown_passed(self):
         sample = exact()
         sample["rows"].append({"state":"workload_failed","teardown":"unknown"})
+        sample["counts"] = counts(sample["rows"])
         row = queue_observation.summary(sample, NOW)[1][0]
-        self.assertIn("Teardown pending 1 + ?", row)
+        self.assertIn("Teardown pending ≥1", row)
+
+    def test_unknown_local_classification_never_claims_zero(self):
+        sample = exact()
+        sample["rows"] = [{"state":"unknown","teardown":"unknown"}]
+        sample.update(runnable=0,counts=counts(sample["rows"]))
+        first, second = queue_observation.summary(sample, NOW)
+        self.assertIn("partial · ? eligible", first[0])
+        self.assertIn("Dependency/hold ?", second[0])
+        self.assertIn("Teardown pending ?", second[0])
+
+    def test_contract_drift_does_not_turn_missing_classification_into_zero(self):
+        for field, value in (("state", "dependency_wait"), ("teardown", None), ("teardown", "unobserved")):
+            sample = exact()
+            sample["rows"][0][field] = value
+            self.assertIn("counts withheld", queue_observation.summary(sample, NOW)[0][0])
+        for mode in ("missing", "different", "extra", "bool"):
+            sample = exact()
+            if mode == "missing":
+                sample["counts"].pop("explicit_hold")
+            elif mode == "extra":
+                sample["counts"]["future_disposition"] = 0
+            else:
+                sample["counts"]["waiting_dependencies"] = 0 if mode == "different" else True
+            self.assertIn("queue counts disagree", queue_observation.summary(sample, NOW)[0][0])
 
     def test_impossible_slot_counts_and_mismatched_queue_are_rejected(self):
         snapshot = exact()

@@ -18,8 +18,10 @@ exporter readback exists.
 - Corrupt, unsupported, unavailable and stale snapshots withhold current counts.
   Mode allows owner/root-owned regular files, no group or world writes, 1 MiB
   limit, no symlink/device/FIFO; producer should publish atomically as mode 0600.
-  Missing individual capacity fields show `?`; no eligible work displays
-  compatible capacity as not applicable, not zero.
+  A fresh envelope still can contain unclassified rows: those views are marked
+  partial and show a known lower bound (`≥N`) or `?`, not false zero. Counts
+  and slot totals must agree with the complete v1 contract before rendering.
+  When exactly no eligible work exists, compatible capacity is not applicable.
 - Strix has a deployed thermal/process overlay of `desktop_metrics.py`.
   Do not overwrite it with the canonical checkout: port the small import,
   independent sampler and two renderer rows into the currently deployed
