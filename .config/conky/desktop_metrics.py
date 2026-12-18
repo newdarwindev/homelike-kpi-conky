@@ -13,6 +13,7 @@ from datetime import datetime
 from importlib import import_module
 
 import actions_health
+import queue_observation
 from live_actions import SNAPSHOT, read_snapshot
 from panel import BLUE, BODY, DIM, GOLD, GREEN, INK, LILAC, MUTED, RED, SURFACE, TONES, TRACK, Panel
 
@@ -166,19 +167,22 @@ def draw_runners(p, reading, now):
     p.text(492, 216, footer, 11.5, DIM, False, 88, "right")
 
 
-def draw_health(p, reading, now):
+def draw_health(p, reading, now, queue_rows=()):
     section(p, 226, "Actions health", BLUE)
+    for i, (line, tone) in enumerate(queue_rows):
+        p.text(16, 266 + i * 16, line, 12, TONES[tone], True, 476)
+    queue_height = len(queue_rows) * 16
     if reading is None:
         p.text(492, 247, "Monitoring unavailable", 12, GOLD, True, 245, "right")
         return
     issues, checked = reading
     if not issues:
         p.text(492, 247, f"{checked} repositories checked", 12.5, GREEN, True, 290, "right")
-        p.text(16, 281, "No failing checks or monitoring gaps", 14, BODY)
+        p.text(16, 281 + queue_height, "No failing checks or monitoring gaps", 14, BODY)
         return
     ordered = sorted(issues, key=lambda row: row[1] != "error")
     errors = sum(tone == "error" for _, tone in ordered)
-    rows, page = page_of(ordered, 6, now)
+    rows, page = page_of(ordered, 6 - len(queue_rows), now)
     p.text(
         264,
         247,
@@ -210,7 +214,7 @@ def draw_health(p, reading, now):
         "right",
     )
     for i, (message, tone) in enumerate(rows):
-        y = 266 + i * 16
+        y = 266 + queue_height + i * 16
         color = TONES[tone]
         p.dot(20, y - 4, 2.6, color)
         # Reserve room for status and evidence before fitting a long title.
@@ -322,7 +326,8 @@ def clock_panel(state, now):
     p.rect(0, 355, 508, 105, SURFACE)
     p.rect(0, 460, 508, 1, TRACK)
     draw_runners(p, state.get("runners"), now)
-    draw_health(p, state.get("health"), now)
+    queue_rows = queue_observation.summary(state["queue_observation"], now) if "queue_observation" in state else ()
+    draw_health(p, state.get("health"), now, queue_rows)
     draw_workloads(p, state.get("workloads"), state.get("processes"), now)
     draw_storage(p, state.get("storage"), now)
     return p
@@ -358,6 +363,7 @@ async def main(once=False):
     sensors = [
         ("runners", 5, lambda: runner_data(read_snapshot())),
         ("health", 5, actions_data),
+        ("queue_observation", 5, queue_observation.read_snapshot),
         ("storage", 60, storage_data),
         ("workloads", 15, workload_data),
     ]
