@@ -11,10 +11,23 @@ local bg, surface, track = '0e1725','131f30','26384b'
 local ink, body, muted = 'f1f6fc','d5e0ed','a1b4ca'
 local blue, green, gold, lilac = '75c9ff','61e2bd','ffca79','b7adff'
 local families = {sans='Lato', mono='Liberation Mono', narrow='Liberation Sans Narrow'}
+local desktop = os.getenv('CONKY_LOCAL_DESKTOP') == '1' and not os.getenv('XRDP_SESSION')
+-- Match the shared stream's background roles without changing the SVG or XRDP.
+local panes = desktop and {
+    [bg]='081322ca', [surface]='12243bd3',       -- canvas and section headers
+    ['111c2b']='0f1e31ce', ['13293b']='112e44dc', -- alternate and active job rows
+} or {}
+local tones = desktop and {
+    [ink]='f5f9ff', [body]='dce7f3', [muted]='b6c9de', [track]='a0c6ee46',
+    ['8196ae']='a6bad2', ['8f9eb4']='a6bad2', -- dim counts and excluded files
+    ['ff899b']='ff9dad', ['ff9b78']='ffa78a', [lilac]='c3baff',
+} or {}
+if desktop then families.mono = 'Fira Code' end
 local colors = {}
 local c, extents
 
 local function color(hex)
+    hex = tones[hex] or hex
     local rgb = colors[hex]
     if not rgb then
         rgb = {tonumber(hex:sub(1,2),16)/255, tonumber(hex:sub(3,4),16)/255,
@@ -24,8 +37,7 @@ local function color(hex)
     cairo_set_source_rgba(c, table.unpack(rgb))
 end
 
-local function rect(x,y,w,h,hex,r)
-    color(hex)
+local function rectangle(x,y,w,h,r)
     if not r or r <= 0 then
         cairo_rectangle(c,x,y,w,h)
     else
@@ -38,7 +50,17 @@ local function rect(x,y,w,h,hex,r)
         cairo_arc(c,x+r,y+r,r,2*q,3*q)
         cairo_close_path(c)
     end
+end
+
+local function rect(x,y,w,h,hex,r)
+    -- Replace the backing pixels. Stacking translucent fills would make the
+    -- KPI canvas, overlapping header bands and alternating rows nearly opaque.
+    local pane = panes[hex]
+    if pane then cairo_set_operator(c,CAIRO_OPERATOR_SOURCE) end
+    color(pane or hex)
+    rectangle(x,y,w,h,r)
     cairo_fill(c)
+    if pane then cairo_set_operator(c,CAIRO_OPERATOR_OVER) end
 end
 
 -- Cairo's default text API has no font fallback. Keep the common single
@@ -56,6 +78,10 @@ local function text(x,y,label,size,hex,bold,width,align,font)
     color(hex)
     local face = families[font] or families.sans
     local weight = bold and CAIRO_FONT_WEIGHT_BOLD or CAIRO_FONT_WEIGHT_NORMAL
+    if desktop and face == families.sans then
+        if not bold then face = 'Lato Medium'
+        elseif size >= 18 then face = 'Lato Heavy' end
+    end
     cairo_select_font_face(c,face,CAIRO_FONT_SLANT_NORMAL,weight)
     cairo_set_font_size(c,size)
     local mixed = label:find('[\214-\225\227-\244]')
@@ -125,6 +151,7 @@ local function command(row,now)
     elseif kind == 'text' then
         local bold,width,align,font = b:match('^(%d):([%d.]+):(%a+):(%a+)$')
         text(x,y,label,a,hex,bold=='1' or b=='1',tonumber(width),align,font)
+        return x,y
     end
 end
 
@@ -133,23 +160,31 @@ local function metric(expression)
 end
 
 local history = {{},{}}
-local function system_graph(i,x,title,percent,detail,caption,accent)
+local function system_graph(i,x,title,percent,detail,caption,accent,compact)
     local data = history[i]
+    local width = compact and 116 or 232
+    local baseline = compact and 502 or 530
+    local height = compact and 22 or 29
     data[#data+1] = percent
-    if #data>230 then table.remove(data,1) end
-    text(x,483,title,12,accent,true)
-    text(x+232,483,detail,14,ink,true,172,'right')
-    rect(x,492,232,4,track,2)
-    rect(x,492,math.max(0,math.min(232,percent*2.32)),4,accent,2)
-    for j,v in ipairs(data) do
-        local h = math.max(1,math.min(29,0.29*v))
-        rect(x+232-#data+j-1,530-h,1,h,accent .. 'a0')
+    while #data>width-2 do table.remove(data,1) end
+    if compact then
+        text(x,474,title,11,accent,true)
+        text(x+115,474,percent .. '%',12,ink,true,70,'right')
+    else
+        text(x,483,title,12,accent,true)
+        text(x+232,483,detail,14,ink,true,172,'right')
+        rect(x,492,232,4,track,2)
+        rect(x,492,math.max(0,math.min(232,percent*2.32)),4,accent,2)
     end
-    rect(x,530,232,1,track)
-    text(x,546,caption,12,muted,false,232)
+    for j,v in ipairs(data) do
+        local h = math.max(1,math.min(height,height*v/100))
+        rect(x+width-#data+j-1,baseline-h,1,h,accent .. 'a0')
+    end
+    rect(x,baseline,width,1,track)
+    text(x,baseline+16,caption,compact and 10.5 or 12,muted,false,width)
 end
 
-local function clock()
+local function clock(compact)
     -- Keep both time zones and host vitals alive even when a collector is down.
     for i,zone in ipairs({'America/New_York','Asia/Tbilisi'}) do
         local x = i==1 and 18 or 272
@@ -157,20 +192,29 @@ local function clock()
         local function tz(pattern) return metric('tztime ' .. zone .. ' ' .. pattern) end
         text(x,24,i==1 and 'NEW YORK' or 'TBILISI',12,accent,true)
         text(x+217,24,tz('%Z'),12,muted,true,90,'right')
-        text(x-2,69,tz('%H:%M'),49,ink,true)
-        text(x+147,68,tz('%S'),21,accent,true)
+        if desktop then
+            text(x-2,69,tz('%H:%M'),45,ink,false,146,'left','mono')
+            text(x+153,68,tz('%S'),21,accent,false,48,'left','mono')
+        else
+            text(x-2,69,tz('%H:%M'),49,ink,true)
+            text(x+147,68,tz('%S'),21,accent,true)
+        end
         text(x,91,tz('%A, %d %B %Y'),13,body,false,222)
     end
     rect(254,16,1,74,track)
-    system_graph(1,16,'CPU',tonumber(metric('cpu cpu0')) or 0,metric('cpu cpu0') .. '%',
-        'Load   ' .. metric('loadavg 1') .. '  /  ' .. metric('loadavg 2') .. '  /  ' .. metric('loadavg 3'),blue)
-    system_graph(2,261,'MEMORY',tonumber(metric('memperc')) or 0,
-        metric('mem') .. ' / ' .. metric('memmax'),metric('memavail') .. ' available   ·   ' .. metric('memperc') .. '% used',green)
+    local cpu, memory = metric('cpu cpu0'),metric('memperc')
+    local load = 'Load   ' .. metric('loadavg 1')
+    local used = metric('mem') .. ' / ' .. metric('memmax')
+    if not compact then load = load .. '  /  ' .. metric('loadavg 2') .. '  /  ' .. metric('loadavg 3') end
+    system_graph(1,16,'CPU',tonumber(cpu) or 0,cpu .. '%',load,blue,compact)
+    system_graph(2,compact and 136 or 261,compact and 'RAM' or 'MEMORY',tonumber(memory) or 0,
+        used,compact and used or metric('memavail') .. ' available   ·   ' .. memory .. '% used',green,compact)
     text(16,706,'Read   ' .. metric('diskio_read') .. '/s',12.5,blue,true,230)
     text(261,706,'Write   ' .. metric('diskio_write') .. '/s',12.5,lilac,true,230)
-    text(16,737,metric('nodename'),14,ink,true,220)
-    text(492,737,'Kernel   ' .. metric('kernel'),12,body,false,245,'right')
-    text(492,758,'Up   ' .. metric('uptime_short'),12,body,false,215,'right')
+    local host_y = compact and 725 or 737
+    text(16,host_y,metric('nodename'),14,ink,true,220)
+    text(492,host_y,'Kernel   ' .. metric('kernel'),12,body,false,245,'right')
+    text(492,compact and 768 or 758,'Up   ' .. metric('uptime_short'),12,body,false,215,'right')
 end
 
 function conky_dashboard(name)
@@ -189,22 +233,38 @@ function conky_dashboard(name)
     extents = cairo_text_extents_t:create()
     tolua.takeownership(extents)
     cairo_scale(c,conky_window.width / w,conky_window.height / h)
+    if desktop then
+        cairo_set_operator(c,CAIRO_OPERATOR_CLEAR)
+        cairo_paint(c)
+        cairo_set_operator(c,CAIRO_OPERATOR_OVER)
+        rectangle(0,0,w,h,13)
+        cairo_clip(c)
+    end
     rect(0,0,w,h,bg,13)
     -- Keep all bands inside the rounded outer silhouette.
     if name=='clock' then
-        rect(0,716,w,58,surface,13)
-        rect(0,716,w,13,surface)
+        local top = desktop and 710 or 716
+        rect(0,top,w,h-top,surface,13)
+        rect(0,top,w,13,surface)
     end
     local f = io.open(paths[name],'r')
     local now, stamp = os.time(),nil
+    local compact = false
     if f then
         for row in f:lines() do
             if row:sub(1,6)=='stamp\t' then stamp = tonumber(row:sub(7))
-            else command(row,now) end
+            else
+                local x,y = command(row,now)
+                -- The local thermal overlay owns the right half of the vitals
+                -- row and the middle of the footer. Leave its graphs visible.
+                if desktop and name=='clock' and x and x>=256 and y>460 and y<556 then
+                    compact = true
+                end
+            end
         end
         f:close()
     end
-    if name=='clock' then clock() end
+    if name=='clock' then clock(compact) end
     if not f then
         local y = name=='clock' and 104 or 0
         rect(0,y,w,30,'483521')
@@ -226,6 +286,12 @@ function conky_dashboard(name)
             rect(0,104,w,30,'483521')
             text(16,124,'Stale desktop data   ·   ' .. age,14,gold,true,w-32)
         end
+    end
+    if desktop then
+        color('bcdfff38')
+        rectangle(0.5,0.5,w-1,h-1,12.5)
+        cairo_set_line_width(c,1)
+        cairo_stroke(c)
     end
     cairo_destroy(c)
     if use_back_buffer then cairo_surface_destroy(s) end

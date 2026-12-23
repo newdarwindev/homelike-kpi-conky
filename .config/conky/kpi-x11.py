@@ -134,9 +134,10 @@ def main():
         started = subprocess.run(["systemctl", "--user", "start", "conky-kpi-window.service"])
         if started.returncode == 0:
             return 0
-    names = (
-        ["clock"] if remote else (["clock", "repos", "kpi"] if args.session or args.autostart else ["kpi"])
-    )
+    local_desktop = not remote and (args.session or args.autostart)
+    names = ["clock", "repos", "kpi"] if local_desktop else ["clock" if remote else "kpi"]
+    # Only the full local desktop opts in. Other consumers load kpi.lua directly.
+    os.environ["CONKY_LOCAL_DESKTOP"] = "1" if local_desktop else "0"
     runtime = Path(os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"))
     key = re.sub(r"[^a-zA-Z0-9_.-]", "_", display)
     with (runtime / f"conky-desktop-{key}.lock").open("a") as lock:

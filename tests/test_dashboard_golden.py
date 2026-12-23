@@ -65,6 +65,7 @@ def preview(update):
             XDG_STATE_HOME=directory,
             XDG_RUNTIME_DIR=directory,
             CONKY_DIR=str(SOURCE),
+            CONKY_LOCAL_DESKTOP="1",
             DASHBOARD_TIME=str(fixture.NOW),
         )
         subprocess.run(["conky", "-c", GOLDEN / "preview.conf"], env=env, cwd=ROOT, check=True, timeout=20)

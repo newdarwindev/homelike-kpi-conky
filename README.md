@@ -5,7 +5,10 @@ The top left lists 30 repositories by last push, current jobs and their steps.
 The right column shows New York and Tbilisi time, runners, Actions health,
 workloads, processes, host vitals and storage. The bottom strip compares
 engineering KPIs for `newdarwindev/runspindle` and `newdarwindev/meeting-camera-lab`.
-XRDP sessions show the right column only.
+The full local session uses translucent navy panels on every workspace.
+The background lets the wallpaper show through while text and status markers
+stay opaque. XRDP sessions keep the original right column only. Standalone
+KPI windows and the published SVG keep their original styling.
 
 **Ready** counts open PRs marked ready for review on GitHub. **Drafts**
 shows the count and up to four recent PR numbers per repository. A `+N`
@@ -39,7 +42,8 @@ existing fixture importer accepts a local receipt via
 
 [![Three-panel Conky dashboard with repository readiness, Actions health and engineering KPIs](tests/fixtures/dashboard/dashboard.png)](tests/fixtures/dashboard/dashboard.png)
 
-This 1920 × 1080 test fixture recreates the December 15, 2026 layout.
+This 1920 × 1080 test fixture shows the local theme with a transparent
+background and the December 15, 2026 layout.
 It freezes 53 open PRs across 30 repositories, with 31 ready, 22 drafts
 and seven queued jobs. Runspindle has 18 ready and three drafts. All
 three drafts have green GitHub checks, while a ready PR has a failure.
@@ -63,9 +67,20 @@ snapshot.
 
 Use Python 3.11 or later, Conky with Lua/Cairo and X11 support, PyGObject
 with GTK 3, GLibUnix and Cairo bindings, `xdpyinfo`, `xdotool`, systemd user
-services and an authenticated `gh`. The fonts are Lato and Liberation Mono
-with fallbacks for non-Latin text. The local service targets display `:0`
+services and an authenticated `gh`. The local service targets display `:0`
 and the desktop entries use the installed home path `/home/standard`.
+
+Enable X11 compositing for translucency. Install Lato (including Medium,
+Bold and Heavy) and Fira Code for the local dashboard. Lato distinguishes
+headings from small labels. Fira Code keeps clocks, timestamps and commit
+IDs aligned. Other renderers still use Lato and Liberation Mono. The
+non-Latin font fallbacks are shared.
+
+The launcher selects the local theme for the three-panel session only.
+After updating the window files, restart `conky-kpi-window.service` with
+`systemctl --user restart conky-kpi-window.service`. Collectors can keep
+running. When a local clock stream includes GPU and thermal graphs, CPU
+and memory share the left half of the row to leave those readings visible.
 
 The Actions collector reads the configured owner and runner repositories
 from `/opt/runspindle-fleet/fleet/config.json`. Slot associations use the
@@ -134,7 +149,9 @@ for diagnostics. The text views in `github-repos.py`, `github-runners.py`,
 
 Run both offline test suites from the repository root. With Xvfb, xauth,
 xwininfo and the desktop dependencies installed, the display tests run
-on private virtual servers. With xrandr they also exercise a resize.
+on private virtual servers. They check the local window alpha, opaque
+status markers, click-through input and unchanged XRDP and standalone
+backgrounds. With xrandr they also exercise a resize.
 
 ```sh
 python3 -B -m unittest discover -s tests
@@ -146,7 +163,7 @@ streams in [the fixture directory](tests/fixtures/dashboard) with fixed
 time and data. It needs no desktop, GitHub access or collector services.
 For a pixel comparison, the headless preview runs the actual Lua layout
 and Cairo renderer. The reference used Conky 1.24.2, Cairo 1.18.4, Lato
-2.015 and Liberation Mono 2.1.5. Pixel comparison also requires Pycairo.
+2.015 and Fira Code 6.2. Pixel comparison also requires Pycairo.
 
 ```sh
 python3 -B tests/test_dashboard_golden.py --check-image

@@ -27,7 +27,7 @@ function conky_parse(expression)
 end
 
 function conky_preview()
-    local image = cairo_image_surface_create(CAIRO_FORMAT_RGB24, 1920, 1080)
+    local image = cairo_image_surface_create(CAIRO_FORMAT_ARGB32, 1920, 1080)
     for _, name in ipairs({'repos', 'clock', 'kpi'}) do
         layout(name)
         local cfg = env.conky.config
